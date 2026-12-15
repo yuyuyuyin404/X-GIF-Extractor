@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
     private void event(String id,String event,Object value,long total){String arg=value instanceof Number?value.toString():JSONObject.quote(String.valueOf(value));js("window.nativeEvent("+JSONObject.quote(id)+","+JSONObject.quote(event)+","+arg+","+total+")");}
     private void network(String id,String raw,boolean blob,int ms,Job job){File file=null;HttpURLConnection c=null;boolean done=false;try{
         URL url=new URL(raw);long deadline=SystemClock.elapsedRealtime()+ms;int status=0;
-        for(int redirect=0;redirect<6;redirect++){if(job.cancelled)throw new IOException("已取消");if(!allowed(url))throw new IOException("不支持的媒体域名");c=(HttpURLConnection)url.openConnection();job.connection=c;c.setInstanceFollowRedirects(false);int remain=(int)Math.max(1,deadline-SystemClock.elapsedRealtime());c.setConnectTimeout(remain);c.setReadTimeout(remain);c.setRequestProperty("User-Agent","XGifExtractor/3.0 Android");c.setRequestProperty("Accept",blob?"video/*,image/gif,application/octet-stream,*/*":"application/json");status=c.getResponseCode();if(status>=300&&status<400){String next=c.getHeaderField("Location");c.disconnect();c=null;if(next==null)throw new IOException("重定向无目标");url=new URL(url,next);continue;}break;}
+        for(int redirect=0;redirect<6;redirect++){if(job.cancelled)throw new IOException("已取消");if(!allowed(url))throw new IOException("不支持的媒体域名");c=(HttpURLConnection)url.openConnection();job.connection=c;c.setInstanceFollowRedirects(false);int remain=(int)Math.max(1,deadline-SystemClock.elapsedRealtime());c.setConnectTimeout(remain);c.setReadTimeout(remain);c.setRequestProperty("User-Agent","XGifExtractor/3.1 Android");c.setRequestProperty("Accept",blob?"video/*,image/gif,application/octet-stream,*/*":"application/json");status=c.getResponseCode();if(status>=300&&status<400){String next=c.getHeaderField("Location");c.disconnect();c=null;if(next==null)throw new IOException("重定向无目标");url=new URL(url,next);continue;}break;}
         event(id,"http",status,0);if(c==null||status<200||status>=300)throw new IOException("HTTP "+status);long total=c.getContentLengthLong(), limit=blob?MAX_MEDIA:4L*1024*1024;if(total>limit)throw new IOException("文件过大");String type=c.getContentType();String mime=type==null?"":type.split(";")[0].trim().toLowerCase(Locale.ROOT);if(blob&&!mime.startsWith("video/")&&!mime.equals("image/gif")&&!mime.equals("application/octet-stream")&&!mime.isEmpty())throw new IOException("返回的不是视频/GIF："+mime);
         ByteArrayOutputStream memory=blob?null:new ByteArrayOutputStream();if(blob)file=new File(getCacheDir(),"media-"+id);long n=0,last=0;try(InputStream in=c.getInputStream();OutputStream out=blob?new FileOutputStream(file):memory){byte[] buf=new byte[65536];int k;while(true){if(job.cancelled)throw new IOException("已取消");long remain=deadline-SystemClock.elapsedRealtime();if(remain<=0)throw new SocketTimeoutException("请求超时");c.setReadTimeout((int)remain);k=in.read(buf);if(k<0)break;n+=k;if(n>limit)throw new IOException("文件超过大小限制");out.write(buf,0,k);long now=SystemClock.elapsedRealtime();if(now-last>200){event(id,"progress",n,total);last=now;}}}
         if(job.cancelled)throw new IOException("已取消");event(id,"progress",n,total);if(blob){if(n==0)throw new IOException("空媒体文件");media.put(id,file);mediaTypes.put(id,mime.equals("image/gif")?"image/gif":mime.startsWith("video/")?mime:"video/mp4");event(id,"blob",id,0);}else event(id,"text",memory.toString("UTF-8"),0);done=true;
@@ -69,9 +69,12 @@ public class MainActivity extends Activity {
     public class Bridge {
 
         @JavascriptInterface public String deviceCheck(){try{JSONObject d=new JSONObject();android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.NetworkCapabilities nc=cm.getNetworkCapabilities(cm.getActiveNetwork());d.put("network",nc!=null&&nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED));d.put("android",Build.VERSION.SDK_INT);d.put("freeMB",getCacheDir().getUsableSpace()/1048576);d.put("heapMB",Runtime.getRuntime().maxMemory()/1048576);d.put("webview",WebView.getCurrentWebViewPackage()==null?"unknown":WebView.getCurrentWebViewPackage().versionName);return d.toString();}catch(Exception e){return "{}";}}
-        @JavascriptInterface public String enqueueBackground(String raw,String name,boolean apk){try{return Long.toString(enqueueDownload(raw,name,apk));}catch(Exception e){return "error:"+e.getMessage();}}
+        @JavascriptInterface public String enqueueBackground(String raw,String name,boolean apk){try{return new JSONObject(enqueueOrRetry31(raw,name,apk,"")).getString("id");}catch(Exception e){return "error:"+e.getMessage();}}
+        @JavascriptInterface public String enqueueOrRetryBackground(String raw,String name,boolean apk,String retryId){try{return enqueueOrRetry31(raw,name,apk,retryId);}catch(Exception e){try{return new JSONObject().put("error",String.valueOf(e.getMessage())).toString();}catch(Exception ignored){return "{}";}}}
+        @JavascriptInterface public String readBatchState31(){return MainActivity.this.readBatchState31();}
+        @JavascriptInterface public String saveBatchState31(String raw){return MainActivity.this.saveBatchState31(raw);}
         @JavascriptInterface public String backgroundTasks(){return taskJson();}
-        @JavascriptInterface public void cancelBackground(String id){try{long n=Long.parseLong(id);if(taskPrefs().contains(id)){downloadManager().remove(n);taskPrefs().edit().remove(id).apply();}}catch(Exception ignored){}}
+        @JavascriptInterface public void cancelBackground(String id){synchronized(MainActivity.this){try{long n=Long.parseLong(id);if(taskPrefs().contains(id)){downloadManager().remove(n);taskPrefs().edit().remove(id).commit();}}catch(Exception ignored){}}}
         @JavascriptInterface public void openBackground(String id){pool.execute(()->openTask(id));}
         @JavascriptInterface public void chooseUpdate(){runOnUiThread(()->{try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.android.package-archive"),PICK_APK);}catch(Exception e){toast("无法打开 APK 选择器");}});}
 
@@ -89,24 +92,125 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void share(String id){File f=outputs.get(id);if(f!=null)runOnUiThread(()->{Uri u=Uri.parse("content://com.xgif.extractor.files/"+f.getName()).buildUpon().appendQueryParameter("name",names.get(id)).build();Intent i=new Intent(Intent.ACTION_SEND).setType("image/gif").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);i.setClipData(ClipData.newRawUri("GIF",u));startActivity(Intent.createChooser(i,"分享 GIF"));});}
     }
     
+
+    private static final int MAX_BATCH_STATE31=1024*1024;
+    private android.util.AtomicFile batchFile31(){
+        return new android.util.AtomicFile(new File(getFilesDir(),"batch-state-v31.json"));
+    }
+    private org.json.JSONArray parseBatch31(String raw)throws Exception{
+        if(raw==null||raw.length()>MAX_BATCH_STATE31)throw new IOException("批次记录过大或为空");
+        org.json.JSONArray a=new org.json.JSONArray(raw);
+        if(a.length()>10)throw new IOException("批次最多10条");
+        for(int i=0;i<a.length();i++){
+            JSONObject row=a.getJSONObject(i);
+            if(!(row.opt("url") instanceof String)||!(row.opt("status") instanceof String))throw new IOException("批次记录格式无效");
+        }
+        return a;
+    }
+    private String batchError31(Exception e){
+        try{return new JSONObject().put("state","error").put("error",String.valueOf(e.getMessage())).toString();}
+        catch(Exception ignored){return "{\"state\":\"error\"}";}
+    }
+    private synchronized String readBatchState31(){
+        try{
+            android.util.AtomicFile file=batchFile31();
+            byte[] data;
+            try{data=file.readFully();}
+            catch(FileNotFoundException e){
+                File base=file.getBaseFile();
+                if(!base.exists()&&!new File(base.getPath()+".bak").exists()&&!new File(base.getPath()+".new").exists())
+                    return "{\"state\":\"absent\"}";
+                throw e;
+            }
+            if(data.length>MAX_BATCH_STATE31)throw new IOException("批次记录超过安全上限");
+            org.json.JSONArray rows=parseBatch31(new String(data,java.nio.charset.StandardCharsets.UTF_8));
+            return new JSONObject().put("state","ok").put("rows",rows).toString();
+        }catch(Exception e){return batchError31(e);}
+    }
+    private synchronized String saveBatchState31(String raw){
+        android.util.AtomicFile file=batchFile31();FileOutputStream out=null;
+        try{
+            parseBatch31(raw);
+            byte[] data=raw.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if(data.length>MAX_BATCH_STATE31)throw new IOException("批次记录超过安全上限");
+            out=file.startWrite();
+            out.write(data);
+            out.flush();
+            out.getFD().sync();
+            file.finishWrite(out);out=null;
+            // AtomicFile.finishWrite returns void; verify that the committed bytes are actually readable.
+            if(!Arrays.equals(data,file.readFully()))throw new IOException("批次落盘回读不一致");
+            return "{\"state\":\"ok\"}";
+        }catch(Exception e){if(out!=null)file.failWrite(out);return batchError31(e);}
+    }
+
     private android.app.DownloadManager downloadManager(){return (android.app.DownloadManager)getSystemService(DOWNLOAD_SERVICE);}
     private SharedPreferences taskPrefs(){return getSharedPreferences("background-tasks-v22",MODE_PRIVATE);}
-    private long enqueueDownload(String raw,String name,boolean apk)throws Exception{
+    private synchronized long enqueueDownload(String raw,String name,boolean apk,List<String> stale)throws Exception{
         URL u=new URL(raw);String host=u.getHost().toLowerCase(Locale.ROOT);
         if(!"https".equals(u.getProtocol())||u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443))throw new IOException("仅允许 HTTPS");
         if(apk){if(!host.equals("github.com")||!u.getPath().matches("/yuyuyuyin404/[A-Za-z0-9_.-]+/releases/download/[^/]+/[^/]+\\.apk"))throw new IOException("仅支持项目所有者公开 Release APK");}
         else if(!host.equals("video.twimg.com")&&!host.equals("pbs.twimg.com"))throw new IOException("后台下载仅支持 X 官方媒体 CDN");
-        if(taskPrefs().getAll().size()>=20)throw new IOException("请先移除旧任务（最多 20 项）");
+        if(taskPrefs().getAll().size()-stale.size()>=20)throw new IOException("请先移除旧任务（最多 20 项）");
         File dir=getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);if(dir==null||dir.getUsableSpace()<100L*1048576)throw new IOException("存储空间不足");
         String file=UUID.randomUUID().toString()+(apk?".apk":u.getPath().endsWith(".gif")?".gif":".mp4");
         android.app.DownloadManager.Request req=new android.app.DownloadManager.Request(Uri.parse(raw)).setTitle(apk?"X GIF 更新包":"X GIF 原媒体").setDescription("后台下载").setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,file).setAllowedOverMetered(true).setAllowedOverRoaming(false);
-        long id=downloadManager().enqueue(req);JSONObject meta=new JSONObject();meta.put("name",name);meta.put("url",raw);meta.put("apk",apk);meta.put("file",file);taskPrefs().edit().putString(Long.toString(id),meta.toString()).apply();return id;
+        long id=downloadManager().enqueue(req);JSONObject meta=new JSONObject();meta.put("name",name);meta.put("url",raw);meta.put("apk",apk);meta.put("file",file);SharedPreferences.Editor edit=taskPrefs().edit().putString(Long.toString(id),meta.toString());for(String old:stale)edit.remove(old);if(!edit.commit())throw new IOException("任务状态保存失败");return id;
     }
-    private String taskJson(){
+
+    private JSONObject taskSnapshot31(String key,Object value)throws Exception{
+        JSONObject m=new JSONObject(String.valueOf(value));m.put("id",key);
+        try(android.database.Cursor c=downloadManager().query(new android.app.DownloadManager.Query().setFilterById(Long.parseLong(key)))){
+            if(c==null)throw new IOException("无法读取系统下载状态");
+            if(!c.moveToFirst()){m.put("status",0);return m;}
+            m.put("status",c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS)));
+            m.put("bytes",c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+            m.put("total",c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
+            m.put("reason",c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_REASON)));
+            // V2.2 metadata lacked URL. DownloadManager retains the original URI.
+            if(m.optString("url").isEmpty()){
+                String url=c.getString(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_URI));
+                if(url!=null&&!url.isEmpty()){m.put("url",url);JSONObject saved=new JSONObject(String.valueOf(value));saved.put("url",url);taskPrefs().edit().putString(key,saved.toString()).apply();}
+            }
+            return m;
+        }
+    }
+    private boolean matchesTask31(JSONObject m,String raw,String name,boolean apk,String retryId){
+        if(m.optBoolean("apk")!=apk)return false;
+        String url=m.optString("url");
+        return (!raw.isEmpty()&&raw.equals(url))||(url.isEmpty()&&name.equals(m.optString("name")))||(!retryId.isEmpty()&&retryId.equals(m.optString("id"))&&name.equals(m.optString("name")));
+    }
+    private synchronized String enqueueOrRetry31(String raw,String name,boolean apk,String retryId)throws Exception{
+        // Only active/completed exact-media matches suppress a new download.
+        // Failed/expired records are replaced atomically in our preferences, never removed from DownloadManager.
+        ArrayList<String> stale=new ArrayList<>();
+        JSONObject keep=null;
+        for(Map.Entry<String,?> e:taskPrefs().getAll().entrySet()){
+            JSONObject m=taskSnapshot31(e.getKey(),e.getValue());
+            if(!matchesTask31(m,raw,name,apk,retryId))continue;
+            int status=m.optInt("status",-1);
+            if(status==1||status==2||status==4||status==8){
+                if(keep==null||status==8)keep=m;
+            }else if(status==0||status==16)stale.add(e.getKey());
+            else throw new IOException("下载状态未知，暂不重复入队");
+        }
+        JSONObject result=new JSONObject();
+        if(keep!=null){
+            if(!stale.isEmpty()){SharedPreferences.Editor edit=taskPrefs().edit();for(String old:stale)edit.remove(old);if(!edit.commit())throw new IOException("任务状态保存失败");}
+            result.put("id",keep.getString("id"));result.put("status",keep.getInt("status"));result.put("kind","skipped");return result.toString();
+        }
+        long id=enqueueDownload(raw,name,apk,stale);
+        result.put("id",Long.toString(id));result.put("status",1);result.put("kind",stale.isEmpty()?"added":"retried");return result.toString();
+    }
+    private synchronized String taskJson(){
         org.json.JSONArray a=new org.json.JSONArray();
-        for(Map.Entry<String,?> e:taskPrefs().getAll().entrySet()){try{long id=Long.parseLong(e.getKey());JSONObject m=new JSONObject(String.valueOf(e.getValue()));m.put("id",e.getKey());try(android.database.Cursor c=downloadManager().query(new android.app.DownloadManager.Query().setFilterById(id))){if(c!=null&&c.moveToFirst()){m.put("status",c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS)));m.put("bytes",c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));m.put("total",c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));m.put("reason",c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_REASON)));}else m.put("status",0);}a.put(m);}catch(Exception ignored){}}
+        for(Map.Entry<String,?> e:taskPrefs().getAll().entrySet()){
+            try{a.put(taskSnapshot31(e.getKey(),e.getValue()));}
+            catch(Exception problem){try{JSONObject m=new JSONObject(String.valueOf(e.getValue()));m.put("id",e.getKey());m.put("status",-1);m.put("reason",0);a.put(m);}catch(Exception ignored){}}
+        }
         return a.toString();
     }
+
     private void openTask(String key){try{
         JSONObject m=new JSONObject(taskPrefs().getString(key,"{}"));long id=Long.parseLong(key);
         try(android.database.Cursor c=downloadManager().query(new android.app.DownloadManager.Query().setFilterById(id))){if(c==null||!c.moveToFirst()||c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS))!=android.app.DownloadManager.STATUS_SUCCESSFUL)throw new IOException("任务尚未完成");}

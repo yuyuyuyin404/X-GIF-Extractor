@@ -1,7 +1,7 @@
 {
-  "version": "3.0",
-  "versionCode": 30,
-  "notes": "批量提取、任务恢复与去重、专业 GIF 编辑、签名一致性验证、Android 15 覆盖升级测试通过",
-  "download": "https://github.com/yuyuyuyin404/X-GIF-Extractor/releases/download/v3.0/X_GIF_Extractor_v3.0.apk",
-  "sha256": "d9c9e256fe3382ea5322f8638e70efd139686d528369efbb782688cc1e11f505"
+  "version": "3.1",
+  "versionCode": 31,
+  "notes": "帧保真修复、批量下载状态同步、断网恢复与原生同步持久化；专项回归通过。失败恢复为重新下载。",
+  "download": "https://github.com/yuyuyuyin404/X-GIF-Extractor/releases/download/v3.1/X_GIF_Extractor_v3.1.apk",
+  "sha256": "173625027ade3ad9d78472144e1d56aa51d8434a97304b96bf8360f8b620fc09"
 }
