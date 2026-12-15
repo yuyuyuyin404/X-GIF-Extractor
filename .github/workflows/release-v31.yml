@@ -40,8 +40,8 @@ jobs:
           set -euo pipefail
           gh release view v3.0 >/dev/null
           if gh release view v3.1 >/dev/null 2>&1; then
-            echo 'V3.1 already exists; refusing to overwrite assets.'
-            exit 1
+            echo 'V3.1 already exists; verifying existing assets without overwriting.'
+            exit 0
           fi
           gh release create v3.1 downloads/X_GIF_Extractor_v3.1.apk downloads/X_GIF_Extractor_v3.1.sha256 downloads/X_GIF_Extractor_v3.1_source.zip downloads/X_GIF_Extractor_v3.1_source.sha256 --target "$GITHUB_SHA" --title 'X GIF 提取器 V3.1' --notes-file docs/V3.1.md --latest
       - name: Verify public downloads
@@ -54,4 +54,4 @@ jobs:
           cd "$RUNNER_TEMP/verify-v31"
           sha256sum -c X_GIF_Extractor_v3.1.sha256
           sha256sum -c X_GIF_Extractor_v3.1_source.sha256
-          gh release view v3.1 --json url,tagName,isDraft,isPrerelease
+          gh release view v3.1 --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,isPrerelease --jq 'if .tagName=="v3.1" and (.isDraft|not) and (.isPrerelease|not) then . else error("Unexpected release state") end'
