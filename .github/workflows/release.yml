@@ -1,0 +1,28 @@
+name: Publish verified V3.0
+on:
+  push:
+    branches: [main]
+    paths: ['downloads/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify public APK
+        run: |
+          cd downloads
+          sha256sum -c X_GIF_Extractor_v3.0.sha256
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs X_GIF_Extractor_v3.0.apk > cert.txt
+          grep -qi 'certificate SHA-256 digest: 64ac8926d0d0461fb9c5f6abb314645353ee277d3af87cb9cb1fc1c6541a35b9' cert.txt
+      - name: Publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v3.0 >/dev/null 2>&1; then
+            echo 'Release already exists; not overwriting assets.'
+          else
+            gh release create v3.0 downloads/X_GIF_Extractor_v3.0.apk downloads/X_GIF_Extractor_v3.0.sha256 --target "$GITHUB_SHA" --title 'X GIF 提取器 V3.0' --notes '专业 GIF 编辑、批量提取、Android 15 覆盖升级冒烟测试通过。保留 V2.1/V2.2 签名。'
+          fi

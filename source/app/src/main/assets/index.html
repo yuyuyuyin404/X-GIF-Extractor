@@ -1,0 +1,318 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>X GIF 提取器</title><style>
+:root{font-family:system-ui,sans-serif;color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--text:#192330;--muted:#627184;--line:#dbe1e9;--accent:#1760cf} @media(prefers-color-scheme:dark){:root{--bg:#10151d;--card:#1b2430;--text:#e7ecf3;--muted:#a4b1c2;--line:#384454;--accent:#91baff}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:650px;margin:auto;padding:22px 16px 48px}h1{font-size:27px;margin:0 0 5px}h2{font-size:17px;margin:0 0 15px}p{line-height:1.6;margin:8px 0}small,.muted{color:var(--muted);font-size:13px;line-height:1.6}.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin:14px 0}label{display:block;font-size:13px;margin:8px 0 5px}input,select,button,a.btn{font:inherit;border-radius:9px;min-height:44px;padding:9px 12px}input,select{width:100%;border:1px solid var(--line);background:var(--card);color:var(--text)}input[type=file]{font-size:13px}button,a.btn{border:0;background:#1760cf;color:white;font-weight:650;cursor:pointer;text-align:center;text-decoration:none}button.alt,a.alt{background:transparent;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.45;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.row>*{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.status{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin-top:12px}video,img{display:block;max-width:100%;max-height:340px;margin:12px auto;border-radius:9px}progress{width:100%;height:12px;accent-color:var(--accent)}.tag{font-size:12px;font-weight:600;color:var(--accent)}[hidden]{display:none!important}.crop{margin-top:8px}details{font-size:13px;color:var(--muted)}summary{cursor:pointer;padding:8px 0}a{color:var(--accent)}
+
+
+:root{--bg:#f6f7fc;--card:#fff;--text:#192332;--muted:#535e70;--line:#d6dce8;--accent:#1859bb}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#1d2532;--text:#e9eef9;--muted:#b7c2d4;--line:#424d60;--accent:#a1c5ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10141b;--card:#1d2532;--text:#e9eef9;--muted:#b7c2d4;--line:#424d60;--accent:#a1c5ff}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f7fc;--card:#fff;--text:#192332;--muted:#535e70;--line:#d6dce8;--accent:#1859bb}
+.panel{border-radius:24px;padding:20px;border:1px solid var(--line);box-shadow:0 2px 10px #1724380a}button,a.btn{border-radius:24px;min-height:48px;background:#1859bb}button.alt,a.alt{border-radius:24px;background:var(--bg);color:var(--text)}input,select{border-radius:12px;min-height:48px}h1{font-size:32px;letter-spacing:-.8px}h2{font-size:19px}progress{height:8px}input[type=range]{padding:0;min-height:32px;accent-color:var(--accent)}#cropPreview{max-height:420px;object-fit:contain;display:block;margin:12px auto}
+
+textarea{width:100%;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;background:var(--card);color:var(--text)}.nav30{position:sticky;top:0;z-index:10;display:flex;gap:4px;background:var(--bg);padding:8px 0;box-shadow:0 4px 12px #0000000a}.nav30 button{flex:1;min-width:0;padding:8px 2px;font-size:13px;min-height:42px}.panel{scroll-margin-top:72px}
+</style></head><body><main><div class="tag">ANDROID APP · V3.0 · 专业动图工作台</div><h1>X GIF 提取器</h1><p class="muted">公开帖子链接 → MP4 动图 → 真正的 GIF 文件</p>
+<nav class="nav30"><button class="alt" id="navExtract">提取</button><button class="alt" id="navEditor">编辑</button><button class="alt" id="navTasks">任务</button><button class="alt" id="navHistory">历史</button><button class="alt" id="navSettings">设置</button></nav><section id="extractPanel" class="panel"><h2>1. 获取动图</h2><label for="url">X / Twitter 帖子链接（也可粘贴分享全文）</label><input id="url" type="url" inputmode="url" placeholder="https://x.com/…/status/…"><div class="row"><button id="paste" class="alt">粘贴</button><button id="parse">解析链接</button></div><div id="boot" class="status" style="padding:10px;border:1px solid var(--line);border-radius:8px">JavaScript 尚未启动。如果此提示一直存在，HTML 查看器可能禁用了 JavaScript；请使用支持脚本的浏览器打开。</div><noscript><p>当前查看器已禁用 JavaScript，无法解析或转换。请改用支持 JavaScript 的浏览器。</p></noscript><div id="net" class="status" role="status" aria-live="polite">尚未开始解析</div><div id="networkProgress" hidden><progress id="netbar" max="4" value="0"></progress><div class="row"><span id="elapsed" class="muted">耗时 0 秒</span><button id="stopNet" class="alt" hidden>停止</button></div></div><div id="logPanel" hidden><p><strong>实时解析日志</strong></p><pre id="log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-size:12px;background:var(--bg);padding:10px;border-radius:8px;margin:0" aria-live="polite"></pre><div class="row"><button id="copyLog" class="alt">复制日志</button><a id="apiLink" class="btn alt" target="_blank" rel="noopener" hidden>直接测试接口</a></div></div><div id="media"></div><label for="file">或选择本地视频（MP4 等）</label><input id="file" type="file" accept="video/*,.mp4,.webm,.mov"><p class="muted">仅解析公开帖子；无需 X 密码或登录。链接会发往第三方 FxTwitter / VXTwitter 接口。</p></section>
+<section id="batchPanel" class="panel"><h2>批量提取</h2><p class="muted">每行一个公开帖子链接（最多 10 个）；自动解析并将媒体加入后台下载队列。下载完成后在任务页逐项生成 GIF。</p><textarea id="batchLinks" rows="4" placeholder="https://x.com/…/status/…"></textarea><div class="row"><button id="batchStart">解析并排队下载</button><button id="batchResume" class="alt">恢复失败或中断项目</button></div><div id="batchStatus" class="status"></div></section><section id="editor" class="panel" hidden><h2>2. 预览与设置</h2><video id="video" muted playsinline controls preload="metadata"></video><div id="meta" class="muted"></div><label>时间轴 · 起点 / 终点</label><input id="rangeStart" type="range" min="0" max="30" step="0.05" value="0"><input id="rangeEnd" type="range" min="0" max="30" step="0.05" value="30"><canvas id="cropPreview" width="320" height="180" style="width:100%;touch-action:none;border-radius:12px"></canvas><div class="row"><button class="alt" id="blackBars">检测黑边</button><button class="alt" id="resetCrop">重置裁剪</button></div><div id="cropStatus" class="status">拖动预览中的裁剪框角点</div><label>画质预设</label><select id="preset"><option value="manual">手动设置</option><option value="small">表情包 · 320px / 10 FPS</option><option value="standard" selected>标准 · 480px / 15 FPS</option><option value="hd">高清 · 720px / 20 FPS</option><option value="smart">智能压缩 · 目标 8 MB</option></select><label>智能压缩目标 MB（仅智能模式）</label><input id="targetMB" type="number" min="1" max="40" value="8"><div class="grid"><div><label for="start">开始（秒）</label><input id="start" type="number" step="0.1" min="0" value="0"></div><div><label for="end">结束（秒）</label><input id="end" type="number" step="0.1" min="0"></div><div><label for="size">最长边（像素）</label><select id="size"><option value="320">320 · 小体积</option><option value="480" selected>480 · 推荐</option><option value="640">640 · 清晰</option><option value="720">720 · 高清</option><option value="800">800 · 高清</option><option value="240">240 · 超小</option><option value="160">160 · 极小</option></select></div><div><label for="fps">帧率</label><select id="fps"><option>6</option><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div></div><details open><summary>高级动图编辑</summary><div class="grid"><div><label>播放方向</label><select id="direction30"><option value="forward">正向</option><option value="reverse">倒放</option></select></div><div><label>播放速度</label><select id="speed30"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div><div><label>旋转</label><select id="rotate30"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div><div><label>色彩模式</label><select id="color30"><option value="adaptive">自适应调色板</option><option value="dither">色彩抖动（更慢）</option></select></div></div><label><input id="mirror30" type="checkbox" style="width:auto;min-height:auto"> 水平镜像</label><label><input id="merge30" type="checkbox" style="width:auto;min-height:auto" checked> 合并连续完全相同的帧</label><label>文字水印（可留空）</label><input id="watermark30" maxlength="60" placeholder="显示在成品底部"><div id="estimate30" class="status"></div></details><details class="crop"><summary>裁剪录屏黑边 / 界面（按原视频百分比）</summary><div class="grid"><div><label>左侧去除 %</label><input id="left" type="number" value="0" min="0" max="95"></div><div><label>右侧去除 %</label><input id="right" type="number" value="0" min="0" max="95"></div><div><label>顶部去除 %</label><input id="top" type="number" value="0" min="0" max="95"></div><div><label>底部去除 %</label><input id="bottom" type="number" value="0" min="0" max="95"></div></div></details><div class="row"><button id="convert">生成 GIF</button><button id="cancel" class="alt" hidden>取消</button></div><progress id="progress" max="1" value="0" hidden></progress><div id="work" class="status" role="status"></div></section>
+<section class="panel" id="result" hidden><h2>3. 保存 GIF</h2><img id="preview" alt="转换结果"><div id="info" class="muted"></div><div class="row"><a id="download" class="btn" download="x-animation.gif">保存 GIF</a><button id="share" class="alt" hidden>分享文件</button></div><p class="muted">保存到相册 Pictures/X GIF（Android 10 及以上）；旧版本可选择保存位置。</p></section>
+<section id="historyPanel" class="panel"><h2>快捷设置与历史记录</h2><label><input id="autoShare" type="checkbox" style="width:auto;min-height:auto" checked> 从 X 分享后自动提取并保存首个 GIF（没有 GIF 时优先首个视频）</label><label><input id="autoCheck" type="checkbox" style="width:auto;min-height:auto"> 启动时检查更新</label><input id="historyQuery" placeholder="搜索名称或帖子 ID"><label><input id="favoritesOnly" type="checkbox" style="width:auto;min-height:auto"> 仅看收藏</label><div id="history"></div><div class="row"><button id="clearHistory" class="alt">清空记录（不删除相册）</button></div></section><section id="updatePanel" class="panel"><h2>版本更新 · V3.0</h2><p class="muted">私有仓库需要在已登录 GitHub 的浏览器中查看。可选公开版本 JSON 地址（仅支持本人 GitHub raw 文件）。</p><input id="updateURL" placeholder="可选：https://raw.githubusercontent.com/yuyuyuyin404/…/version.json"><div class="row"><button id="checkUpdate">检查更新</button><a class="btn alt" href="https://github.com/yuyuyuyin404/-X-GIF-Extractor2/actions">打开 GitHub 构建</a></div><details><summary>V3.0 更新日志</summary>批量解析与下载队列；重复任务过滤；旋转、镜像、倒放、速度、文字水印；可选色彩抖动与相同帧合并；编码安全预算和缓存清理。</details><div id="updateState" class="status"></div><div class="row"><button class="alt" id="updateDownload" hidden>下载新版 APK</button><button class="alt" id="installLocal">选择 APK 并校验安装</button></div></section><section id="taskPanel" class="panel"><h2>后台下载任务</h2><p class="muted">原媒体由系统下载服务处理；GIF 编码仍需在应用前台完成。</p><div id="taskList"></div><button id="refreshTasks" class="alt">刷新任务</button></section><section id="diagnosticPanel" class="panel"><h2>应用自检</h2><div id="diagnosticText" class="status"></div><div class="row"><button id="selfTest">运行自检与接口测速</button><button id="copyReport" class="alt">复制诊断报告</button></div><label>主题</label><select id="themeMode"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></section><section class="panel"><h2>使用说明</h2><p class="muted">在 X 中点击分享 → 选择 X GIF 提取器，或复制链接后粘贴解析。X 通常以 MP4 存储 GIF，本工具重新编码为 GIF，无声音、无限循环。若媒体服务器拒绝下载，先保存 MP4，再用本地视频入口转换。最长单次 30 秒，最多 450 帧。请仅保存有权使用的内容。</p><details><summary>关于网络和隐私</summary>本应用无广告、无统计代码。本地视频不会上传。公开链接解析会发送帖子 ID 至 FxTwitter 或 VXTwitter。依赖 <a href="https://docs.fxembed.com/api/introduction/" target="_blank" rel="noopener">FxEmbed</a>；网络、帖子权限或接口变化可能导致失败。</details></section></main>
+<script>
+(function(){var b=document.getElementById('boot'); b.textContent='JavaScript 已启动，正在初始化工具…'; window.addEventListener('error',function(e){b.textContent='脚本错误：'+(e.message||'未知错误')+'。请使用新版 Chrome 浏览器打开。';});document.getElementById('parse').onclick=function(){b.textContent='点击已收到，但主程序未初始化。请更新查看器或使用 Chrome。';};})();
+</script><script>
+'use strict';
+const $=id=>document.getElementById(id), v=$('video'); let sourceURL='', outputURL='', gifBlob=null, busy=false, cancelled=false, sourceName='x-animation', loadToken=0;
+function msg(id,t){$(id).textContent=t} function err(e){return (e&&e.message)||String(e)}
+function postID(s){let m=s.match(/https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com|fxtwitter\.com|fixupx\.com)\/[\w/]+?\/status\/(\d+)/i);if(!m)m=s.match(/https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com|fxtwitter\.com|fixupx\.com)\/status\/(\d+)/i);if(!m)throw Error('请输入有效的 X 帖子链接（包含 /status/数字）');return m[1]}
+function safeMedia(s){try{let u=new URL(s);if(u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&(/(^|\.)twimg\.com$/i.test(u.hostname)||/(^|\.)fxtwitter\.com$/i.test(u.hostname)||/(^|\.)fxembed\.com$/i.test(u.hostname)))return u.href}catch(e){}return ''}
+function items(st){let out=[], seen=new Set();for(let depth=0;st&&depth<4;depth++,st=st.quote){let m=st.media||{};for(let i of [...(m.videos||[]),...(m.all||[]),...(m.photos||[])]){if(!['gif','video','animated_gif'].includes(i.type))continue;let formats=(i.formats||[]).filter(f=>f.container==='mp4'||/\.mp4(?:\?|$)/i.test(f.url||'')).sort((a,b)=>(b.bitrate||b.width||0)-(a.bitrate||a.width||0));let url=safeMedia((formats[0]&&formats[0].url)||i.url);if(!url||seen.has(url))continue;seen.add(url);out.push({url,type:i.type,width:i.width,height:i.height})}}return out.sort((a,b)=>Number(b.type!=='video')-Number(a.type!=='video'))}
+// XHR supports explicit timeout, download progress and WebView diagnostics.
+let netActive=false, netCancelled=false, currentXHR=null, netTimer=null, netStart=0, netStage=0;
+function log(t){let d=new Date(), el=$('log');el.textContent+='['+d.toLocaleTimeString()+'] '+t+'\n';el.scrollTop=el.scrollHeight;}
+function elapsed(){let n=Math.floor((Date.now()-netStart)/1000);msg('elapsed','已用时 '+n+' 秒 · 阶段 '+netStage+'/4');}
+function stage(n,t){netStage=n;$('netbar').max=4;$('netbar').value=n;msg('net','阶段 '+n+'/4：'+t);log(t);elapsed();}
+function beginNet(){netActive=true;netCancelled=false;netStart=Date.now();netStage=0;$('networkProgress').hidden=false;$('logPanel').hidden=false;$('stopNet').hidden=false;$('parse').disabled=true;$('file').disabled=true;$('log').textContent='';$('netbar').max=4;$('netbar').value=0;elapsed();netTimer=setInterval(elapsed,500);log('页面协议：'+location.protocol+'；网络状态：'+(navigator.onLine===false?'离线':'未检测到离线（不代表接口可达）'));}
+function endNet(){clearInterval(netTimer);elapsed();netActive=false;currentXHR=null;$('stopNet').hidden=true;$('parse').disabled=false;$('file').disabled=false;}
+function request(url,ms,type,onProgress){return new Promise((resolve,reject)=>{let x=new XMLHttpRequest();currentXHR=x;try{x.open('GET',url,true);x.timeout=ms;x.responseType=type||'text';x.onload=()=>{log('HTTP '+x.status+' · '+url);if(x.status>=200&&x.status<300){resolve(x.response)}else{reject(Error('HTTP '+x.status))}};x.onerror=()=>reject(Error('网络请求失败（可能是网络、DNS、跨域 CORS 或 HTML 查看器限制；浏览器无法区分）'));x.ontimeout=()=>reject(Error('请求超时（'+Math.round(ms/1000)+' 秒）'));x.onabort=()=>reject(Error('已取消'));x.onprogress=e=>{if(onProgress)onProgress(e)};x.send();}catch(e){reject(e)}})}
+$('stopNet').onclick=()=>{netCancelled=true;log('用户请求停止');if(currentXHR)currentXHR.abort();};
+$('copyLog').onclick=async()=>{try{if(!navigator.clipboard)throw Error('clipboard unavailable');await navigator.clipboard.writeText($('log').textContent);msg('elapsed','日志已复制')}catch(e){let r=document.createRange();r.selectNodeContents($('log'));let sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);msg('elapsed','日志已选中，请长按复制。')}};
+$('paste').onclick=async()=>{try{$('url').value=await navigator.clipboard.readText()}catch(e){$('url').focus();msg('net','请长按输入框，选择粘贴。')}};
+$('parse').onclick=async()=>{if(busy||netActive||writing)return;beginNet();$('media').textContent='';$('apiLink').hidden=true;try{stage(1,'检查链接并提取帖子 ID');let id=postID($('url').value);log('帖子 ID：'+id);let urls=['https://api.fxtwitter.com/2/status/'+id,'https://api.fxtwitter.com/status/'+id], found=null,lastError=null;for(let i=0;i<urls.length;i++){if(netCancelled)throw Error('已取消');$('apiLink').href=urls[i];$('apiLink').hidden=false;stage(2,'请求 '+(i===0?'主接口 (v2)':'备用接口 (v1)')+'，单次最多 15 秒');log('GET '+urls[i]);try{let raw=await request(urls[i],15000,'text',e=>{msg('net','阶段 2/4：接收接口数据 '+Math.round(e.loaded/1024)+' KB');});if(netCancelled)throw Error('已取消');stage(3,'解析接口响应，查找 GIF / 视频');let d=JSON.parse(raw);log('返回状态：'+(d.code||'未提供')+'；数据长度 '+raw.length+' 字符');let st=d.status||d.tweet;if(!st)throw Error('响应没有帖子数据'+(d.message?'：'+d.message:''));found=items(st);if(!found.length)throw Error('帖子未包含可用的 GIF 或视频，或媒体格式不受支持');break;}catch(e){lastError=e;log('本次失败：'+err(e));if(netCancelled)throw Error('已取消');}}if(!found||!found.length)throw lastError||Error('没有媒体');stage(4,'解析完成：找到 '+found.length+' 个可用媒体');found.forEach((m,i)=>{let p=document.createElement('p');p.textContent=(m.type==='video'?'视频':'GIF')+' '+(i+1)+(m.width&&m.height?' · '+m.width+'×'+m.height:'');let row=document.createElement('div');row.className='row';let b=document.createElement('button');b.textContent='提取并转换';b.onclick=()=>loadRemote(m.url,'x-'+id+'-'+(i+1));let a=document.createElement('a');a.className='btn alt';a.href=m.url;a.target='_blank';a.rel='noopener';a.textContent='打开原媒体';row.appendChild(b);row.appendChild(a);$('media').appendChild(p);$('media').appendChild(row);log('媒体 '+(i+1)+'：'+m.type+' · '+m.url);});}catch(e){msg('net',(netCancelled?'已取消：':'解析失败：')+err(e)+'\n请尝试“直接测试接口”，检查网络、VPN 或接口状态。若可打开原媒体，保存后从本地导入。');log('结束：'+err(e));}finally{endNet()}};
+function setSource(url,name){loadToken++;if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=url;sourceName=name;v.src=url;v.load();$('editor').hidden=false;$('result').hidden=true;$('convert').disabled=true;msg('work','正在读取视频…')}
+async function loadRemote(url,name){if(busy||netActive)return;busy=true;beginNet();$('apiLink').href=url;$('apiLink').hidden=false;let token=++loadToken;try{stage(1,'请求媒体文件');log('GET '+url);stage(2,'下载媒体，单次最多 45 秒');let b=await retryMedia(url,45000,'blob',e=>{let received=(e.loaded/1048576).toFixed(2)+' MB';if(e.lengthComputable&&e.total>0){$('netbar').value=2+e.loaded/e.total;msg('net','阶段 2/4：下载 '+Math.floor(100*e.loaded/e.total)+'% · '+received);}else{msg('net','阶段 2/4：已接收 '+received+'（服务器未提供总大小）');}});if(netCancelled)throw Error('已取消');if(token!==loadToken)return;stage(3,'下载成功，文件大小 '+(b.size/1048576).toFixed(2)+' MB');if(!b.size)throw Error('媒体文件为空');if(/image\/gif/i.test(b.type)||/\.gif(?:\?|$)/i.test(url)){sourceName=name;showResult(b,'原始 GIF，无需重新编码');stage(4,'原始 GIF 已获取');return;}setSource(URL.createObjectURL(b),name);stage(4,'媒体下载完成，请在下方预览并点击生成 GIF。');}catch(e){msg('net','媒体读取失败：'+err(e)+'\n请点“打开原媒体”，保存视频后从本地导入。');log('结束：'+err(e));}finally{busy=false;endNet()}}
+$('file').onchange=()=>{if(busy||netActive){$('file').value='';return}let f=$('file').files[0];if(f)setSource(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))};
+v.onloadedmetadata=()=>{if(!Number.isFinite(v.duration)||!v.videoWidth){msg('work','无法识别视频，请选择普通 MP4 文件。');return} $('start').value=0;$('end').value=Math.min(v.duration,30).toFixed(3);$('end').max=v.duration;$('start').max=v.duration;msg('meta',`${v.videoWidth} × ${v.videoHeight} · ${v.duration.toFixed(2)} 秒`);msg('work','');$('convert').disabled=false};v.onerror=()=>{msg('work','无法播放此视频，可能是不支持的编码格式。');$('convert').disabled=true};
+// Per-frame adaptive median-cut palette in 5-bit RGB histogram, then GIF LZW.
+function quantize(rgba){let hist=new Uint32Array(32768);for(let i=0;i<rgba.length;i+=4)hist[(rgba[i]>>3)*1024+(rgba[i+1]>>3)*32+(rgba[i+2]>>3)]++;let colors=[];for(let i=0;i<hist.length;i++)if(hist[i])colors.push(i);function component(k,c){return (k>>(10-5*c))&31}function box(a){let lo=[31,31,31],hi=[0,0,0],n=0;for(let k of a){n+=hist[k];for(let c=0;c<3;c++){let x=component(k,c);lo[c]=Math.min(lo[c],x);hi[c]=Math.max(hi[c],x)}}let ranges=hi.map((x,i)=>x-lo[i]),axis=ranges.indexOf(Math.max(...ranges));return {a,n,axis,score:ranges[axis]*Math.sqrt(n)}}let boxes=[box(colors)];while(boxes.length<256){let bi=-1,best=-1;for(let i=0;i<boxes.length;i++)if(boxes[i].a.length>1&&boxes[i].score>best){bi=i;best=boxes[i].score}if(bi<0)break;let b=boxes[bi];b.a.sort((x,y)=>component(x,b.axis)-component(y,b.axis));let sum=0,j=0;while(j<b.a.length-1){sum+=hist[b.a[j++]];if(sum>=b.n/2)break}boxes[bi]=box(b.a.slice(0,j));boxes.push(box(b.a.slice(j)))}let pal=new Uint8Array(768),map=new Uint8Array(32768);boxes.forEach((b,i)=>{let s=[0,0,0];for(let k of b.a){map[k]=i;for(let c=0;c<3;c++)s[c]+=(component(k,c)*8+4)*hist[k]}for(let c=0;c<3;c++)pal[i*3+c]=Math.min(255,Math.round(s[c]/b.n))});let pix=new Uint8Array(rgba.length/4);for(let i=0,j=0;i<rgba.length;i+=4,j++)pix[j]=map[(rgba[i]>>3)*1024+(rgba[i+1]>>3)*32+(rgba[i+2]>>3)];return {pal,pix}}
+function lzw(pix){let bytes=new Uint8Array(pix.length*2+32),pos=0,acc=0,bits=0,width=9,next=258,dict=new Map();function emit(code){acc|=code<<bits;bits+=width;while(bits>=8){bytes[pos++]=acc&255;acc>>>=8;bits-=8}}emit(256);let prefix=pix[0];for(let i=1;i<pix.length;i++){let k=pix[i],key=prefix*256+k,n=dict.get(key);if(n!==undefined){prefix=n;continue}emit(prefix);if(next<4096){if(next===(1<<width)&&width<12)width++;dict.set(key,next++)}else{emit(256);dict.clear();width=9;next=258}prefix=k}emit(prefix);if(next===(1<<width)&&width<12)width++;emit(257);if(bits)bytes[pos++]=acc&255;return bytes.subarray(0,pos)}
+function word(n){return [n&255,(n>>8)&255]}function ascii(s){return Uint8Array.from(s,c=>c.charCodeAt(0))}function gifStart(w,h){return [ascii('GIF89a'),Uint8Array.from([...word(w),...word(h),0x70,0,0,0x21,0xff,11]),ascii('NETSCAPE2.0'),Uint8Array.from([3,1,0,0,0])]}
+function gifFrame(parts,rgba,w,h,delay){let {pal,pix}=quantize(rgba),data=lzw(pix);parts.push(Uint8Array.from([0x21,0xf9,4,4,...word(delay),0,0,0x2c,0,0,0,0,...word(w),...word(h),0x87]),pal,Uint8Array.of(8));let blocks=new Uint8Array(data.length+Math.ceil(data.length/255)+1),p=0;for(let i=0;i<data.length;i+=255){let b=data.subarray(i,i+255);blocks[p++]=b.length;blocks.set(b,p);p+=b.length}blocks[p]=0;parts.push(blocks)}
+function seek(t){return new Promise((resolve,reject)=>{let timer=setTimeout(()=>done(Error('读取视频帧超时')),8000);function done(e){clearTimeout(timer);v.removeEventListener('loadeddata',ok);v.removeEventListener('seeked',ok);v.removeEventListener('error',bad);e?reject(e):resolve()}function ok(){done()}function bad(){done(Error('读取视频帧失败'))}if(Math.abs(v.currentTime-t)<.00001){if(v.readyState>=2){done();return}v.addEventListener('loadeddata',ok,{once:true});return}v.addEventListener('seeked',ok);v.addEventListener('error',bad);v.currentTime=t})}
+function showResult(blob,details){gifBlob=blob;if(outputURL)URL.revokeObjectURL(outputURL);outputURL=URL.createObjectURL(blob);$('preview').src=outputURL;$('download').href=outputURL;$('download').download=sourceName+'.gif';msg('info',details+' · '+(blob.size/1048576).toFixed(2)+' MB');$('result').hidden=false;$('share').hidden=!navigator.share;$('result').scrollIntoView({behavior:'smooth'})}
+$('share').onclick=async()=>{try{let f=new File([gifBlob],sourceName+'.gif',{type:'image/gif'});if(navigator.canShare&&!navigator.canShare({files:[f]}))throw Error('当前浏览器不支持文件分享');await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')msg('info',err(e)+'；请使用保存按钮。')}};
+$('cancel').onclick=()=>{cancelled=true};$('convert').onclick=async()=>{if(busy||netActive)return;let start=Number($('start').value),end=Math.min(Number($('end').value),v.duration),fps=Number($('fps').value),size=Number($('size').value),crop=['left','right','top','bottom'].map(x=>Number($(x).value));if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end-start>30.001){msg('work','请选择有效的起止时间，单次不超过 30 秒。');return}if(crop.some(n=>!Number.isFinite(n)||n<0||n>95)||crop[0]+crop[1]>=100||crop[2]+crop[3]>=100){msg('work','裁剪百分比无效。');return}let n=Math.ceil((end-start)*fps);if(n>450){if(autoPipeline||$('preset').value!=='manual'){fps=Math.max(6,Math.floor(450/(end-start)));n=Math.ceil((end-start)*fps);log('自动限制帧数至 '+n)}else{msg('work','帧数超过 450，请降低帧率或缩短时间。');return}}let opts=editOptions30();let sw=v.videoWidth*(1-(crop[0]+crop[1])/100),sh=v.videoHeight*(1-(crop[2]+crop[3])/100),scale=Math.min(1,size/Math.max(sw,sh)),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale)),canvas=document.createElement('canvas');if(opts.rotation===90||opts.rotation===270){let z=w;w=h;h=z}canvas.width=w;canvas.height=h;let ctx=canvas.getContext('2d',{willReadFrequently:true});let parts=gifStart(w,h),encodedBytes=32;configureEncoder30(parts,opts);busy=true;cancelled=false;v.pause();v.controls=false;$('convert').disabled=true;$('file').disabled=true;$('parse').disabled=true;$('cancel').hidden=false;$('progress').hidden=false;$('progress').value=0;$('result').hidden=true;try{for(let i=0;i<n;i++){if(cancelled)throw Error('已取消');let t=frameTime30(start,end,fps,i,n,opts.reverse);await seek(Math.min(t,Math.max(0,v.duration-.001)));drawEdited30(ctx,v,crop,sw,sh,w,h,opts);let delay=frameDelay30(end-start,i,fps,opts.speed,opts.reverse,n);let before=parts.length;gifFrame(parts,ctx.getImageData(0,0,w,h).data,w,h,delay);for(let k=before;k<parts.length;k++)encodedBytes+=parts[k].byteLength;if(encodedBytes>64*1048576)throw Error('输出超过 64 MB 安全预算，请减小分辨率或时长');$('progress').value=(i+1)/n;msg('work',`正在编码 ${i+1}/${n} 帧 · 请保持页面在前台`);await new Promise(r=>setTimeout(r,0))}parts.push(Uint8Array.of(0x3b));showResult(new Blob(parts,{type:'image/gif'}),`${w} × ${h} · ${((end-start)/opts.speed).toFixed(2)} 秒 · ${fps} FPS · 无限循环`);if(!compressPending)msg('work','转换完成。')}catch(e){msg('work',err(e))}finally{busy=false;v.controls=true;$('convert').disabled=false;$('cancel').hidden=true;$('progress').hidden=true;$('file').disabled=false;$('parse').disabled=false;if(typeof sharedText!=='undefined'&&sharedText){let t=sharedText;sharedText=null;setTimeout(()=>window.receiveSharedText(t),0)}}};
+msg('boot','应用已就绪 · Android 原生网络请求 · JavaScript 已启用');
+// Android native bridge: requests, cancellation, system clipboard, gallery and file sharing.
+const jobs=new Map();
+function newID(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{let r=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?r:(r&3)|8).toString(16)})}
+function nativeRequest(url,ms,type,onProgress){return new Promise((resolve,reject)=>{const id=newID();let finished=false;const finish=(e,v)=>{if(finished)return;finished=true;clearTimeout(timer);jobs.delete(id);e?reject(e):resolve(v)};const timer=setTimeout(()=>{AndroidApp.cancel(id);finish(Error('请求超时（'+Math.round(ms/1000)+' 秒）'))},ms+1500);jobs.set(id,{url,onProgress,finish});currentXHR={abort:()=>{AndroidApp.cancel(id);finish(Error('已取消'))}};try{AndroidApp.request(id,url,type==='blob',ms)}catch(e){finish(e)}})}
+window.nativeEvent=async(id,event,value,total)=>{const j=jobs.get(id);if(!j){if(event==='blob')AndroidApp.releaseMedia(id);return}if(event==='http'){log('HTTP '+value+' · '+j.url);return}if(event==='progress'){if(j.onProgress)j.onProgress({loaded:value,total:Math.max(0,total),lengthComputable:total>0});return}if(event==='error'){j.finish(Error(value));return}if(event==='text'){j.finish(null,value);return}if(event==='blob'){try{let r=await fetch('/media/'+id);if(!r.ok)throw Error('本地媒体读取失败');let b=await r.blob();j.finish(null,b)}catch(e){j.finish(e)}finally{AndroidApp.releaseMedia(id)}}};
+request=nativeRequest;
+$('paste').onclick=()=>AndroidApp.paste();$('copyLog').onclick=()=>AndroidApp.copy($('log').textContent);
+document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.id!=='download'&&a.href.startsWith('https://')){e.preventDefault();AndroidApp.external(a.href)}});
+let sharedText=null;
+window.receiveSharedText=t=>{if(busy||netActive||writing){sharedText=t;msg('net','收到分享链接，待当前任务结束后再解析。');return}$('url').value=t;$('parse').click()};
+const originalEndNet=endNet;endNet=function(){originalEndNet();if(sharedText&&!busy){let t=sharedText;sharedText=null;setTimeout(()=>window.receiveSharedText(t),0)}};
+window.receiveSharedVideo=async id=>{try{if(busy||netActive)throw Error('当前有任务正在进行，请结束后重新分享视频');let r=await fetch('/media/'+id);if(!r.ok)throw Error('无法读取分享视频');setSource(URL.createObjectURL(await r.blob()),'shared-video')}catch(e){msg('net',err(e))}finally{AndroidApp.releaseMedia(id)}};
+let prepared=null,preparedBlob=null,writing=false;
+const originalShow=showResult;showResult=function(blob,details){originalShow(blob,details);prepared=null;preparedBlob=null;$('share').hidden=false;$('download').removeAttribute('href');$('download').setAttribute('role','button');$('download').setAttribute('tabindex','0')};
+async function prepareOutput(){if(!gifBlob)throw Error('尚未生成 GIF');if(prepared&&preparedBlob===gifBlob)return prepared;const blob=gifBlob,id=AndroidApp.beginOutput(sourceName+'.gif');if(!id)throw Error('无法创建临时 GIF 文件');try{for(let i=0;i<blob.size;i+=192*1024){let bytes=new Uint8Array(await blob.slice(i,i+192*1024).arrayBuffer()),str='';for(let j=0;j<bytes.length;j+=8192)str+=String.fromCharCode(...bytes.subarray(j,j+8192));if(!AndroidApp.appendOutput(id,btoa(str)))throw Error('写入失败或文件超过 160 MB');msg('info','正在准备文件 '+Math.min(100,Math.round(100*(i+bytes.length)/blob.size))+'%');await new Promise(r=>setTimeout(r,0))}prepared=id;preparedBlob=blob;return id}catch(e){AndroidApp.discardOutput(id);throw e}}
+async function output(action){if(writing||busy||netActive)return;writing=true;$('share').disabled=true;try{let id=await prepareOutput();if(action==='save'){msg('info','正在保存至手机…');AndroidApp.save(id)}else{msg('info','文件已准备，正在打开分享面板…');AndroidApp.share(id)}}catch(e){msg('info',err(e))}finally{writing=false;$('share').disabled=false;if(sharedText&&!busy&&!netActive){let t=sharedText;sharedText=null;setTimeout(()=>window.receiveSharedText(t),0)}}}
+$('download').onclick=e=>{e.preventDefault();output('save')};$('download').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();output('save')}};$('share').onclick=()=>output('share');window.nativeSaveResult=s=>msg('info',s);
+
+
+/* V2.1 add-on; original encoder and native bridge are retained. */
+let autoPipeline=false,compressPending=false,compressAttempts=0,compressionRun=0,autoSaveTimer=null;
+const repoActions='https://github.com/yuyuyuyin404/-X-GIF-Extractor2/actions';
+const publicRelease='https://api.github.com/repos/yuyuyuyin404/-X-GIF-Extractor2/releases/latest';
+const presets={small:[320,10],standard:[480,15],hd:[720,20],smart:[480,15]};
+function getPref(k,def){try{return localStorage.getItem('v21.'+k)??def}catch(e){return def}}
+function setPref(k,v){try{localStorage.setItem('v21.'+k,String(v))}catch(e){}}
+function applyPreset(){
+ const p=presets[$('preset').value];if(p){$('size').value=String(p[0]);$('fps').value=String(p[1])}
+ setPref('preset',$('preset').value);$('targetMB').disabled=$('preset').value!=='smart';
+}
+$('preset').value=getPref('preset','standard');if(!$('preset').value)$('preset').value='standard';
+$('preset').onchange=()=>{compressAttempts=0;applyPreset()};
+$('targetMB').value=getPref('target','8');$('targetMB').onchange=()=>setPref('target',$('targetMB').value);
+for(const id of ['size','fps'])$(id).addEventListener('change',()=>{if($('preset').value!=='smart'){$('preset').value='manual';setPref('preset','manual')}});
+applyPreset();
+for(const id of ['autoShare','autoCheck']){$(id).checked=getPref(id,id==='autoShare'?'true':'false')==='true';$(id).onchange=()=>setPref(id,$(id).checked)}
+function diagnostic(e){
+ const t=err(e);
+ if(/取消/.test(t))return '用户取消';
+ if(/UnknownHost|DNS|Unable to resolve/i.test(t))return 'DNS 解析失败：检查网络、DNS 或 VPN';
+ if(/SSL|Certificate|Handshake/i.test(t))return 'TLS 证书或握手失败：检查系统时间、网络代理';
+ if(/timeout|超时|SocketTimeout/i.test(t))return '接口响应超时：检查网络或稍后重试';
+ if(/HTTP 429/.test(t))return '接口限流：稍后重试或切换服务';
+ if(/HTTP (401|403)/.test(t))return '访问被拒绝：检查帖子权限或接口限制';
+ if(/HTTP 404/.test(t))return '帖子不存在、已删除或接口不可见';
+ if(/HTTP 5\d\d/.test(t))return '服务器异常：自动尝试备用接口';
+ if(/JSON|Unexpected token|SyntaxError/i.test(t))return '接口返回格式异常';
+ return t;
+}
+function transient(e){return /超时|timeout|UnknownHost|DNS|ConnectException|SocketException|HTTP (408|5\d\d)/i.test(err(e))}
+async function retryMedia(url,ms,type,progress){
+ let last;
+ for(let k=0;k<2;k++){
+  if(netCancelled)throw Error('已取消');
+  try{return await request(url,ms,type,progress)}catch(e){last=e;log('下载失败：'+diagnostic(e));if(netCancelled||!transient(e)||k===1)throw e;log('自动重试下载（2/2）');await new Promise(r=>setTimeout(r,600))}
+ }throw last;
+}
+function vxItems(d){
+ let seen=new Set(),out=[];
+ for(const m of Array.isArray(d.media_extended)?d.media_extended:[]){
+  const type=String(m.type||'').toLowerCase(),url=safeMedia(m.url||m.media_url||'');
+  if(!url||seen.has(url)||!['gif','animated_gif','video'].includes(type))continue;
+  seen.add(url);out.push({url,type:type==='video'?'video':'gif',width:m.width||m.size?.width,height:m.height||m.size?.height});
+ }
+ for(const raw of Array.isArray(d.mediaURLs)?d.mediaURLs:[]){
+  const url=safeMedia(raw);if(url&&!seen.has(url)&&/\.(mp4|gif)(?:[?#]|$)/i.test(url)){seen.add(url);out.push({url,type:/\.gif(?:[?#]|$)/i.test(url)?'gif':'video'})}
+ }
+ return out.sort((a,b)=>Number(b.type!=='video')-Number(a.type!=='video'));
+}
+function handleFromText(t){return (t.match(/(?:x\.com|twitter\.com|fxtwitter\.com|fixupx\.com)\/([a-zA-Z0-9_]+)\/status\//i)||[])[1]||'i'}
+$('parse').onclick=async()=>{
+ if(busy||netActive)return;beginNet();$('media').textContent='';$('apiLink').hidden=true;let next=null;
+ try{
+  stage(1,'校验帖子链接');let id=postID($('url').value),handle=handleFromText($('url').value);
+  const routes=[['FxTwitter v2','https://api.fxtwitter.com/2/status/'+id],['FxTwitter v1','https://api.fxtwitter.com/'+handle+'/status/'+id],['VXTwitter','https://api.vxtwitter.com/'+handle+'/status/'+id]];
+  let found=[],last=null;log('帖子 ID：'+id+'；共 3 个接口（2 个独立服务）');
+  outer:for(const [label,url] of orderedRoutes(routes)){
+   for(let attempt=1;attempt<=2;attempt++){
+    if(netCancelled)throw Error('已取消');
+    $('apiLink').href=url;$('apiLink').hidden=false;stage(2,label+' · 尝试 '+attempt+'/2 · 15 秒超时');log('GET '+url);
+    try{
+     const started=Date.now();const raw=await request(url,15000,'text',e=>msg('net',label+' · 已接收 '+Math.round(e.loaded/1024)+' KB'));
+     if(netCancelled)throw Error('已取消');stage(3,'解析 '+label+' 返回的媒体');const d=JSON.parse(raw);
+     if(d.code&&Number(d.code)>=400)throw Error('HTTP '+d.code);
+     found=label==='VXTwitter'?vxItems(d):items(d.status||d.tweet);
+     if(!found.length)throw Error('无可用 GIF/视频');routeSample(label,Date.now()-started,true);log(label+' 找到 '+found.length+' 项');break outer;
+    }catch(e){last=e;if(!netCancelled)routeSample(label,15000,false);log(label+'：'+diagnostic(e));if(netCancelled)throw Error('已取消');if(attempt===1&&transient(e)){log('短暂故障，自动重试');await new Promise(r=>setTimeout(r,600))}else break}
+   }
+  }
+  if(!found.length)throw last||Error('所有接口均未发现媒体');
+  stage(4,'解析完成：'+found.length+' 项');
+  found.forEach((m,i)=>{
+   const name='x-'+id+'-'+(i+1),p=document.createElement('p'),row=document.createElement('div'),b=document.createElement('button'),a=document.createElement('a');
+   p.textContent=(m.type==='video'?'视频':'GIF')+' '+(i+1)+(m.width&&m.height?' · '+m.width+'×'+m.height:'');row.className='row';
+   b.textContent='提取并转换';b.onclick=()=>{autoPipeline=false;compressAttempts=0;loadRemote(m.url,name)};
+   a.className='btn alt';a.href=m.url;a.textContent='打开原媒体';const bg=document.createElement('button');bg.className='alt';bg.textContent='后台下载原媒体';bg.onclick=()=>startBackground(m.url,name);row.append(b,a,bg);$('media').append(p,row);
+   if(i===0)next=()=>loadRemote(m.url,name);
+  });
+ }catch(e){autoPipeline=false;next=null;msg('net','解析失败：'+diagnostic(e)+'。请查看日志、检查网络或从本地视频导入。');log('结束：'+err(e))}
+ finally{
+  const auto=autoPipeline&&!netCancelled&&next;endNet();
+  if(auto&&!sharedText&&!netCancelled){log('分享快捷模式：自动选择首个 GIF/视频');setTimeout(()=>{if(!busy&&!netActive)auto()},0)}
+ }
+};
+const receiveV20=window.receiveSharedText;
+window.receiveSharedText=t=>{if(busy||netActive){receiveV20(t);return}autoPipeline=$('autoShare').checked;compressAttempts=0;receiveV20(t)};
+const loadV20=loadRemote;
+loadRemote=async function(url,name){try{await loadV20(url,name)}finally{if($('net').textContent.startsWith('媒体读取失败'))autoPipeline=false}};
+const sourceV20=setSource;
+setSource=function(url,name){compressAttempts=0;compressionRun++;compressPending=false;clearTimeout(autoSaveTimer);for(const x of ['left','right','top','bottom'])$(x).value=0;sourceV20(url,name)};
+const metaV20=v.onloadedmetadata;
+v.onloadedmetadata=()=>{metaV20();applyPreset();if(autoPipeline&&!$('convert').disabled){log('媒体就绪，自动编码');setTimeout(()=>{if(autoPipeline&&!busy&&!netActive)$('convert').click()},80)}};
+const errorV20=v.onerror;
+v.onerror=()=>{autoPipeline=false;errorV20()};
+const cancelV20=$('cancel').onclick;
+$('cancel').onclick=()=>{autoPipeline=false;compressionRun++;compressPending=false;cancelV20()};
+$('stopNet').addEventListener('click',()=>{autoPipeline=false});
+const convertV20=$('convert').onclick;
+$('convert').onclick=()=>{if(!compressPending)compressAttempts=0;compressPending=false;return convertV20()};
+const showV20=showResult;
+showResult=function(blob,details){
+ const target=Math.min(40,Math.max(1,Number($('targetMB').value)||8))*1048576;
+ if($('preset').value==='smart'&&blob.size>target&&v.videoWidth&&/^.*无限循环/.test(details)&&compressAttempts<3){
+  const size=Number($('size').value),fps=Number($('fps').value),sizes=[800,720,640,480,320,240,160],rates=[20,15,12,10,8,6];
+  const suggested=size*Math.sqrt(target/blob.size)*0.90;
+  const smaller=sizes.find(s=>s<size&&s<=suggested)||sizes.find(s=>s<size);
+  if(smaller||fps>6){
+   compressAttempts++;compressPending=true;
+   if(smaller)$('size').value=String(smaller);else $('fps').value=String(rates.find(f=>f<fps)||6);
+   const serial=++compressionRun;msg('work','智能压缩：第 '+compressAttempts+' 次重编码，当前 '+(blob.size/1048576).toFixed(1)+' MB');
+   log('超出目标，降低至 '+$('size').value+' px / '+$('fps').value+' FPS');
+   setTimeout(()=>{if(serial===compressionRun&&!cancelled&&!busy&&!netActive){$('convert').click()}else compressPending=false},80);return;
+  }
+ }
+ if($('preset').value==='smart'&&blob.size>target)details+=' · 未达到体积目标，可继续缩短片段';
+ compressPending=false;showV20(blob,details);
+ if(autoPipeline){autoPipeline=false;clearTimeout(autoSaveTimer);const result=gifBlob;autoSaveTimer=setTimeout(()=>{if(gifBlob===result&&!busy&&!netActive)output('save')},120)}
+};
+function readHistory(){try{const h=JSON.parse(getPref('history','[]'));return Array.isArray(h)?h:[]}catch(e){return []}}
+function renderHistory(){
+ const el=$('history');el.textContent='';const history=readHistory();
+ if(!history.length){el.textContent='暂无成功保存的 GIF';return}
+ history.filter(historyMatches).forEach(h=>{
+  const p=document.createElement('p');p.className='muted';p.textContent=h.name+' · '+(h.bytes/1048576).toFixed(2)+' MB · '+new Date(h.time).toLocaleString();
+  const row=document.createElement('div');row.className='row';
+  const b=document.createElement('button');b.className='alt';b.textContent='打开 GIF';b.onclick=()=>AndroidApp.viewSaved(h.uri);row.append(b);const fav=document.createElement('button');fav.className='alt';fav.textContent=h.favorite?'取消收藏':'收藏';fav.onclick=()=>toggleFavorite(h.uri,h.time);row.append(fav);
+  if(h.post){const r=document.createElement('button');r.className='alt';r.textContent='重新解析';r.onclick=()=>{if(!busy&&!netActive){autoPipeline=false;$('url').value='https://x.com/i/status/'+h.post;$('parse').click()}};row.append(r)}
+  el.append(p,row);
+ })
+}
+window.historySaved=(name,bytes,uri)=>{const h=readHistory(),post=(name.match(/^x-(\d+)-\d+/)||[])[1]||'';h.unshift({name,bytes,uri,post,time:Date.now()});setPref('history',JSON.stringify(h.slice(0,50)));renderHistory()};
+$('clearHistory').onclick=()=>{if(confirm('清空本地记录？不会删除相册中的 GIF。')){setPref('history','[]');renderHistory()}};
+renderHistory();
+$('updateURL').value=getPref('updateURL','');
+function versionCode(d){if(Number.isInteger(d.versionCode)&&d.versionCode>0)return d.versionCode;let m=String(d.tag_name||d.version||'').match(/^v?(\d+)\.(\d+)$/i);return m?Number(m[1])*10+Number(m[2]):null}
+$('checkUpdate').onclick=async()=>{
+ if(busy||netActive){msg('updateState','请先结束当前任务');return}
+ let url=$('updateURL').value.trim()||publicRelease;
+ if(url!==publicRelease&&!/^https:\/\/raw\.githubusercontent\.com\/yuyuyuyin404\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+\.json$/.test(url)){msg('updateState','仅支持本人 GitHub raw JSON 版本文件');return}
+ setPref('updateURL',$('updateURL').value.trim());busy=true;$('checkUpdate').disabled=true;msg('updateState','正在检查版本…');
+ try{
+  $('updateDownload').hidden=true;updateLink='';const d=JSON.parse(await nativeRequest(url,12000,'text')),code=versionCode(d);
+  if(code===null)throw Error('版本文件缺少 versionCode 或 vX.Y 标签');
+  if(code>30&&typeof d.download==='string')offerUpdate(d.download);msg('updateState',code>22?'发现新版本 '+(d.version||d.tag_name||code)+'，请打开 GitHub 构建页面下载并核验签名。':'当前 V3.0 无可用更新（版本源：'+code+'）');
+ }catch(e){msg('updateState',url===publicRelease?'私有仓库或尚无 Release：无法匿名读取版本，请打开已登录的 GitHub 构建页面。':'检查失败：'+diagnostic(e))}
+ finally{busy=false;$('checkUpdate').disabled=false;if(sharedText){let t=sharedText;sharedText=null;window.receiveSharedText(t)}}
+};
+if($('autoCheck').checked)setTimeout(()=>$('checkUpdate').click(),500);
+msg('boot','V3.0 已就绪 · 3 接口 · 实时诊断 · 智能压缩');
+
+
+function routeStats(){try{return JSON.parse(getPref('route22','{}'))||{}}catch(e){return {}}}
+function routeSample(label,ms,ok){const s=routeStats(),p=s[label]||{ms:1000,fail:0};s[label]={ms:ok?Math.round(p.ms*.4+ms*.6):p.ms,fail:ok?0:Math.min(5,p.fail+1),last:Date.now()};setPref('route22',JSON.stringify(s))}
+function orderedRoutes(routes){const s=routeStats();const score=k=>{const a=s[k];return !a||Date.now()-a.last>86400000?1000:a.ms+3000*a.fail};return routes.slice().sort((a,b)=>score(a[0])-score(b[0]))}
+function historyMatches(h){const q=String($('historyQuery').value||'').trim().toLowerCase();return (!$('favoritesOnly').checked||h.favorite)&&(!q||String(h.name+' '+h.post).toLowerCase().includes(q))}
+function toggleFavorite(uri,time){const h=readHistory();for(const x of h)if(x.uri===uri&&x.time===time)x.favorite=!x.favorite;setPref('history',JSON.stringify(h));renderHistory()}
+$('historyQuery').oninput=renderHistory;$('favoritesOnly').onchange=renderHistory;
+let updateLink='';
+function offerUpdate(url){if(/^https:\/\/github\.com\/yuyuyuyin404\/[\w.-]+\/releases\/download\/[^/]+\/[^/]+\.apk$/.test(url)){updateLink=url;$('updateDownload').hidden=false}}
+$('updateDownload').onclick=()=>{if(updateLink)startBackground(updateLink,'应用更新',true)};
+$('installLocal').onclick=()=>AndroidApp.chooseUpdate();
+function startBackground(url,name,apk=false){try{if(!apk&&taskDuplicate30(url,name)){msg('net','相同媒体已在下载队列中');return true}const id=AndroidApp.enqueueBackground(url,name,apk);if(!/^\d+$/.test(id))throw Error(id);refreshTasks();msg('net','已加入系统下载任务 '+id);return true}catch(e){msg('net','后台下载失败：'+err(e));return false}}
+function refreshTasks(){let a;try{a=JSON.parse(AndroidApp.backgroundTasks())}catch(e){return}const el=$('taskList');el.textContent='';if(!a.length){el.textContent='暂无后台下载';return}for(const t of a){const p=document.createElement('p'),row=document.createElement('div'),b=document.createElement('button');p.textContent=t.name+' · '+({1:'排队',2:'下载中',4:'暂停',8:'完成',16:'失败'}[t.status]||'已失效')+' · '+(t.total>0?Math.floor(t.bytes/t.total*100)+'%':(Math.max(0,t.bytes||0)/1048576).toFixed(1)+' MB')+(t.status===16?' · 错误 '+t.reason:'');row.className='row';if(t.status===8){const open=document.createElement('button');open.textContent=t.apk?'校验并安装':'导入并转换';open.onclick=()=>{if(!busy&&!netActive)AndroidApp.openBackground(t.id)};row.append(open)}b.className='alt';b.textContent=t.status===8?'移除下载':'取消 / 移除';b.onclick=()=>{if(confirm('移除此下载任务及其缓存文件？')){AndroidApp.cancelBackground(t.id);refreshTasks()}};if(t.status===16&&t.url){const retry=document.createElement('button');retry.className='alt';retry.textContent='重试';retry.onclick=()=>{AndroidApp.cancelBackground(t.id);startBackground(t.url,t.name,!!t.apk)};row.append(retry)}row.append(b);el.append(p,row)}}
+$('refreshTasks').onclick=refreshTasks;
+window.receiveBackground=async(id,name,mime)=>{try{if(busy||netActive)throw Error('当前任务尚未结束');const r=await fetch('/media/'+id);if(!r.ok)throw Error('读取失败');const b=await r.blob();autoPipeline=false;if(mime==='image/gif'){sourceName=name;showResult(b,'原始 GIF，无需重新编码')}else setSource(URL.createObjectURL(b),name)}catch(e){msg('net',err(e))}finally{AndroidApp.releaseMedia(id)}};
+function barsFromPixels(data,w,h){
+ function black(x,y){const i=(y*w+x)*4;return Math.max(data[i],data[i+1],data[i+2])<=24}
+ function run(side){const vertical=side<2,depth=vertical?w:h,span=vertical?h:w;let count=0;for(let i=0;i<Math.floor(depth*.4);i++){let dark=0;for(let j=0;j<span;j++){const z=(side===1||side===3)?depth-1-i:i;dark+=black(vertical?z:j,vertical?j:z)?1:0}if(dark/span<.98)break;count++}return count>=2?Math.floor(count/depth*100):0}
+ return [0,1,2,3].map(run);
+}
+const cropKeys=['left','right','top','bottom'];
+function cropValues(){return cropKeys.map(k=>Math.min(95,Math.max(0,Number($(k).value)||0)))}
+function drawCrop(){if(!v.videoWidth||!v.videoHeight||v.readyState<2)return;const c=$('cropPreview');c.width=320;c.height=Math.max(1,Math.round(320*v.videoHeight/v.videoWidth));const x=c.getContext('2d');x.drawImage(v,0,0,c.width,c.height);const [l,r,t,b]=cropValues(),L=c.width*l/100,R=c.width*(1-r/100),T=c.height*t/100,B=c.height*(1-b/100);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,c.width,T);x.fillRect(0,B,c.width,c.height-B);x.fillRect(0,T,L,B-T);x.fillRect(R,T,c.width-R,B-T);x.strokeStyle='#86caff';x.lineWidth=2;x.strokeRect(L,T,R-L,B-T);x.fillStyle='#86caff';for(const [a,d] of [[L,T],[R,T],[L,B],[R,B]])x.fillRect(a-5,d-5,10,10)}
+let dragCorner=null;
+const cv=$('cropPreview');
+function point(e){const b=cv.getBoundingClientRect();return [100*(e.clientX-b.left)/b.width,100*(e.clientY-b.top)/b.height]}
+cv.onpointerdown=e=>{if(busy||netActive)return;const [x,y]=point(e),[l,r,t,b]=cropValues();dragCorner=[Math.abs(x-l)<Math.abs(x-(100-r))?0:1,Math.abs(y-t)<Math.abs(y-(100-b))?2:3];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!dragCorner||busy||netActive)return;const [x,y]=point(e),[l,r,t,b]=cropValues(),[a,d]=dragCorner;$(cropKeys[a]).value=Math.round(Math.max(0,Math.min(95,a===0?Math.min(x,95-r):Math.min(100-x,95-l))));$(cropKeys[d]).value=Math.round(Math.max(0,Math.min(95,d===2?Math.min(y,95-b):Math.min(100-y,95-t))));drawCrop()};
+cv.onpointerup=cv.onpointercancel=()=>{dragCorner=null};
+for(const k of cropKeys)$(k).addEventListener('input',drawCrop);
+$('resetCrop').onclick=()=>{for(const k of cropKeys)$(k).value=0;drawCrop()};
+$('blackBars').onclick=async()=>{if(busy||netActive||!v.videoWidth||v.readyState<2)return;busy=true;v.pause();const old=v.currentTime;try{const c=document.createElement('canvas');c.width=160;c.height=Math.max(1,Math.round(160*v.videoHeight/v.videoWidth));const ctx=c.getContext('2d',{willReadFrequently:true});const results=[];for(const f of [.2,.5,.8]){await seek(Math.max(0,Math.min(v.duration-.001,v.duration*f)));ctx.drawImage(v,0,0,c.width,c.height);results.push(barsFromPixels(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height))}const b=cropKeys.map((_,i)=>Math.min(...results.map(r=>r[i])));b.forEach((n,i)=>$(cropKeys[i]).value=n);msg('cropStatus','三帧共同黑边估计：'+b.join(' / ')+' %；请确认裁剪框')}catch(e){msg('cropStatus',err(e))}finally{try{await seek(Math.min(old,v.duration-.001))}catch(e){}busy=false;drawCrop()}};
+function syncRanges(){if(!Number.isFinite(v.duration))return;for(const [a,b] of [['rangeStart','start'],['rangeEnd','end']]){$(a).max=v.duration;$(a).value=$(b).value}}
+for(const [a,b] of [['rangeStart','start'],['rangeEnd','end']]){$(a).oninput=()=>{if(busy||netActive)return;$(b).value=$(a).value;v.currentTime=Math.min(Number($(a).value),Math.max(0,v.duration-.001))};$(b).addEventListener('input',syncRanges)}
+v.addEventListener('loadeddata',()=>{syncRanges();drawCrop()});v.addEventListener('seeked',drawCrop);
+function theme22(){const mode=$('themeMode').value;setPref('theme22',mode);if(document.documentElement)document.documentElement.setAttribute('data-theme',mode)}
+$('themeMode').value=getPref('theme22','system');$('themeMode').onchange=theme22;theme22();
+$('selfTest').onclick=async()=>{if(busy||netActive)return;busy=true;beginNet();let out=[];try{let dev=JSON.parse(AndroidApp.deviceCheck());out.push('Android API '+dev.android+' · WebView '+dev.webview,'网络已验证：'+dev.network,'缓存可用 '+dev.freeMB+' MB · Java 堆 '+dev.heapMB+' MB');const p=gifStart(2,2);gifFrame(p,new Uint8Array(16).fill(255),2,2,10);out.push('GIF 编码自检：'+(p[0][0]===71?'通过':'失败'));let id,handle;try{id=postID($('url').value);handle=handleFromText($('url').value)}catch(e){out.push('粘贴公开帖子后可测速三个接口');return}const routes=[['FxTwitter v2','https://api.fxtwitter.com/2/status/'+id],['FxTwitter v1','https://api.fxtwitter.com/'+handle+'/status/'+id],['VXTwitter','https://api.vxtwitter.com/'+handle+'/status/'+id]];for(const [label,url] of routes){if(netCancelled)break;const t=Date.now();try{const d=JSON.parse(await request(url,12000,'text'));const a=label==='VXTwitter'?vxItems(d):items(d.status||d.tweet);if(!a.length)throw Error('无媒体');routeSample(label,Date.now()-t,true);out.push(label+'：'+(Date.now()-t)+' ms · '+a.length+' 项')}catch(e){if(!netCancelled)routeSample(label,12000,false);out.push(label+'：'+diagnostic(e))}msg('diagnosticText',out.join('\n'))}}catch(e){out.push(err(e))}finally{msg('diagnosticText',out.join('\n'));busy=false;endNet()}};
+$('copyReport').onclick=()=>AndroidApp.copy($('diagnosticText').textContent);
+if(typeof AndroidApp.backgroundTasks==='function'){refreshTasks();setInterval(refreshTasks,2000)}
+
+
+/* V3.0: retain V2.2 bridge and stable single-item pipeline. */
+function editOptions30(){return {reverse:$('direction30').value==='reverse',speed:[.5,1,1.5,2].includes(Number($('speed30').value))?Number($('speed30').value):1,rotation:[0,90,180,270].includes(Number($('rotate30').value))?Number($('rotate30').value):0,mirror:$('mirror30').checked,dither:$('color30').value==='dither',merge:$('merge30').checked,text:String($('watermark30').value||'').slice(0,60)}}
+function frameTime30(start,end,fps,i,n,reverse){return Math.min(end-.000001,start+(reverse?n-1-i:i)/fps)}
+function frameDelay30(duration,i,fps,speed,reverse,n){let j=reverse?n-1-i:i;return Math.max(2,Math.round(Math.min(duration,(j+1)/fps)*100/speed)-Math.round(j/fps*100/speed))}
+function drawEdited30(ctx,video,crop,sw,sh,w,h,o){
+ const turn=o.rotation===90||o.rotation===270,dw=turn?h:w,dh=turn?w:h;
+ ctx.save();ctx.translate(w/2,h/2);ctx.rotate(o.rotation*Math.PI/180);if(o.mirror)ctx.scale(-1,1);
+ ctx.drawImage(video,video.videoWidth*crop[0]/100,video.videoHeight*crop[2]/100,sw,sh,-dw/2,-dh/2,dw,dh);ctx.restore();
+ if(o.text){ctx.save();ctx.font='bold '+Math.max(10,Math.round(Math.min(w,h)*.058))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineJoin='round';ctx.lineWidth=Math.max(2,w*.007);ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='white';ctx.strokeText(o.text,w/2,h-6,w*.92);ctx.fillText(o.text,w/2,h-6,w*.92);ctx.restore()}
+}
+function dither30(rgba,w,h,palette,indices){
+ const max=indices.reduce((a,b)=>Math.max(a,b),0),lut=new Uint16Array(32768);lut.fill(65535);
+ const pix=new Uint8Array(w*h),clamp=x=>Math.min(255,Math.max(0,x));
+ function nearest(r,g,b){const k=((r|0)>>3)*1024+((g|0)>>3)*32+((b|0)>>3);if(lut[k]!==65535)return lut[k];const rr=((k>>10)&31)*8+4,gg=((k>>5)&31)*8+4,bb=(k&31)*8+4;let best=0,dist=Infinity;for(let i=0;i<=max;i++){const dr=rr-palette[i*3],dg=gg-palette[i*3+1],db=bb-palette[i*3+2],d=dr*dr+dg*dg+db*db;if(d<dist){dist=d;best=i}}lut[k]=best;return best}
+ let row=new Float32Array((w+2)*3),next=new Float32Array((w+2)*3);
+ for(let y=0;y<h;y++){for(let x=0;x<w;x++){const p=y*w+x,k=p*4,e=(x+1)*3,r=clamp(rgba[k]+row[e]),g=clamp(rgba[k+1]+row[e+1]),b=clamp(rgba[k+2]+row[e+2]),idx=nearest(r,g,b);pix[p]=idx;
+  for(let c=0;c<3;c++){let delta=(c===0?r:c===1?g:b)-palette[idx*3+c];row[e+3+c]+=delta*7/16;next[e-3+c]+=delta*3/16;next[e+c]+=delta*5/16;next[e+3+c]+=delta/16}
+ }const tmp=row;row=next;next=tmp;next.fill(0)}
+ return pix;
+}
+const encoderState30=new WeakMap(),frameV22=gifFrame;
+function configureEncoder30(parts,opts){encoderState30.set(parts,{opts,prev:null,header:null})}
+function samePixels30(a,b){if(!a||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true}
+gifFrame=function(parts,rgba,w,h,delay){
+ const state=encoderState30.get(parts);if(!state)return frameV22(parts,rgba,w,h,delay);
+ if(state.opts.merge&&state.header&&samePixels30(state.prev,rgba)){const old=state.header[4]+256*state.header[5],sum=old+delay;if(sum<=65535){state.header[4]=sum&255;state.header[5]=sum>>8;return}}
+ const offset=parts.length;
+ if(!state.opts.dither){frameV22(parts,rgba,w,h,delay)}
+ else{const q=quantize(rgba),pix=dither30(rgba,w,h,q.pal,q.pix),data=lzw(pix);parts.push(Uint8Array.from([0x21,0xf9,4,4,...word(delay),0,0,0x2c,0,0,0,0,...word(w),...word(h),0x87]),q.pal,Uint8Array.of(8));let blocks=new Uint8Array(data.length+Math.ceil(data.length/255)+1),p=0;for(let i=0;i<data.length;i+=255){let b=data.subarray(i,i+255);blocks[p++]=b.length;blocks.set(b,p);p+=b.length}blocks[p]=0;parts.push(blocks)}
+ if(state.opts.merge){state.prev=new Uint8Array(rgba);state.header=parts[offset]}
+};
+function updateEstimate30(){const dur=Math.max(0,Number($('end').value)-Number($('start').value)),fps=Number($('fps').value)||15,o=editOptions30(),count=Math.min(450,Math.ceil(dur*fps));msg('estimate30','预计 '+count+' 帧 · '+(dur/o.speed).toFixed(2)+' 秒 · '+(o.dither?'色彩抖动开启':'自适应调色板')+'；实际大小取决于画面复杂度')}
+for(const k of ['start','end','size','fps','speed30','direction30','rotate30','color30','mirror30','merge30','watermark30'])$(k).addEventListener('change',updateEstimate30);
+v.addEventListener('loadeddata',updateEstimate30);
+for(const [key,val] of [['direction30','forward'],['speed30','1'],['rotate30','0'],['color30','adaptive']]){ $(key).value=getPref(key,val);$(key).addEventListener('change',()=>setPref(key,$(key).value))}
+for(const [key,val] of [['mirror30',false],['merge30',true]]){$(key).checked=getPref(key,String(val))==='true';$(key).addEventListener('change',()=>setPref(key,$(key).checked))}
+for(const [a,b] of [['navExtract','extractPanel'],['navEditor','editor'],['navTasks','taskPanel'],['navHistory','historyPanel'],['navSettings','diagnosticPanel']])$(a).onclick=()=>{$(b).hidden?msg('net','请先导入媒体'):$(b).scrollIntoView({behavior:'smooth',block:'start'})};
+function taskDuplicate30(url,name){try{return JSON.parse(AndroidApp.backgroundTasks()).some(t=>!t.apk&&[1,2,4,8].includes(t.status)&&(t.url===url||(!t.url&&t.name===name)))}catch(e){return false}}
+function batchInput30(raw){let a=[],seen=new Set();for(const line of String(raw).split(/\r?\n/).map(s=>s.trim()).filter(Boolean)){let id;try{id=postID(line)}catch(e){a.push({url:line,status:'invalid',error:'链接无效'});continue}if(seen.has(id))continue;seen.add(id);a.push({url:line,id,status:'pending'})}return a.slice(0,10)}
+function readBatch30(){try{const a=JSON.parse(getPref('batch30','[]'));return Array.isArray(a)?a:[]}catch(e){return []}}
+function writeBatch30(a){setPref('batch30',JSON.stringify(a));msg('batchStatus',a.map((x,i)=>(i+1)+'. '+(x.id||x.url.slice(0,80))+' · '+({pending:'待解析',running:'解析中',queued:'已排队',failed:'失败',invalid:'无效链接'}[x.status]||x.status)+(x.error?' · '+x.error:'')).join('\n'))}
+async function resolveBatch30(row){
+ const id=row.id,handle=handleFromText(row.url),routes=orderedRoutes([['FxTwitter v2','https://api.fxtwitter.com/2/status/'+id],['FxTwitter v1','https://api.fxtwitter.com/'+handle+'/status/'+id],['VXTwitter','https://api.vxtwitter.com/'+handle+'/status/'+id]]);
+ let last=Error('没有媒体');
+ for(const [label,url] of routes){for(let attempt=0;attempt<2;attempt++){if(netCancelled)throw Error('已取消');const t=Date.now();try{log('批量 '+id+' · '+label);const d=JSON.parse(await request(url,15000,'text'));if(netCancelled)throw Error('已取消');if(d.code&&Number(d.code)>=400)throw Error('HTTP '+d.code);const a=label==='VXTwitter'?vxItems(d):items(d.status||d.tweet);if(!a.length)throw Error('无可用媒体');routeSample(label,Date.now()-t,true);return a}catch(e){last=e;if(netCancelled)throw e;routeSample(label,15000,false);log(diagnostic(e));if(!transient(e))break}}}throw last
+}
+async function runBatch30(a){if(busy||netActive||writing)return;autoPipeline=false;busy=true;beginNet();$('batchStart').disabled=$('batchResume').disabled=true;try{
+ for(let i=0;i<a.length;i++){const row=a[i];if(netCancelled)break;if(!['pending','running','failed'].includes(row.status))continue;row.status='running';row.error='';writeBatch30(a);stage(2,'批量解析 '+(i+1)+' / '+a.length);try{const media=await resolveBatch30(row);let count=0;for(let j=0;j<media.length;j++){if(netCancelled)throw Error('已取消');if(startBackground(media[j].url,'x-'+row.id+'-'+(j+1)))count++}row.status=count===media.length?'queued':'failed';row.error=count+' / '+media.length+' 项已加入队列'}catch(e){row.status=netCancelled?'pending':'failed';row.error=diagnostic(e)}writeBatch30(a);$('netbar').value=2+2*(i+1)/a.length}
+ msg('net',netCancelled?'批量已停止，可恢复未完成项':'批量解析结束，请查看后台任务');refreshTasks();
+ }finally{busy=false;$('batchStart').disabled=$('batchResume').disabled=false;endNet()}}
+$('batchStart').onclick=()=>{if(busy||netActive||writing)return;const a=batchInput30($('batchLinks').value);if(!a.length){msg('batchStatus','请输入至少一个链接');return}writeBatch30(a);runBatch30(a)};
+$('batchResume').onclick=()=>runBatch30(readBatch30());
+writeBatch30(readBatch30());
+
+</script></body></html>
