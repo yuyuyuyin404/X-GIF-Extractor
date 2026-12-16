@@ -1,0 +1,60 @@
+name: Publish approved V3.2
+on:
+  push:
+    branches: [main]
+    paths: ['downloads/X_GIF_Extractor_v3.2*', '.github/workflows/release-v32.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact approved APK and source archive
+        run: |
+          set -euo pipefail
+          cd downloads
+          echo 'abcca6ebbb225b60b3f8cb82bcfae5791b1c2e701e5f3424df415f0ecdc297b4  X_GIF_Extractor_v3.2.apk' | sha256sum -c -
+          echo 'eef8937125cfbcfe5e9a031f2d79128dd0669058d7b233a3fd8d070d4d1c599b  X_GIF_Extractor_v3.2_source.zip' | sha256sum -c -
+          sha256sum -c X_GIF_Extractor_v3.2.sha256
+          sha256sum -c X_GIF_Extractor_v3.2_source.sha256
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs X_GIF_Extractor_v3.2.apk > "$RUNNER_TEMP/cert.txt"
+          grep -qi 'certificate SHA-256 digest: 64ac8926d0d0461fb9c5f6abb314645353ee277d3af87cb9cb1fc1c6541a35b9' "$RUNNER_TEMP/cert.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging X_GIF_Extractor_v3.2.apk > "$RUNNER_TEMP/badging.txt"
+          grep -F "versionCode='32'" "$RUNNER_TEMP/badging.txt"
+          grep -F "versionName='3.2'" "$RUNNER_TEMP/badging.txt"
+          cd ..
+          python3 - <<'PY'
+          import zipfile,pathlib
+          with zipfile.ZipFile('downloads/X_GIF_Extractor_v3.2_source.zip') as z:
+              assert z.testzip() is None
+              for name in z.namelist():
+                  assert name.startswith(('source/','tests/')) and '..' not in name.split('/')
+                  assert z.read(name)==pathlib.Path(name).read_bytes(),name
+          PY
+      - name: Publish approved assets without overwriting older releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view v3.0 >/dev/null
+          gh release view v3.1 >/dev/null
+          if gh release view v3.2 >/dev/null 2>&1; then
+            echo 'V3.2 already exists; verifying existing assets without overwriting.'
+            exit 0
+          fi
+          gh release create v3.2 downloads/X_GIF_Extractor_v3.2.apk downloads/X_GIF_Extractor_v3.2.sha256 downloads/X_GIF_Extractor_v3.2_source.zip downloads/X_GIF_Extractor_v3.2_source.sha256 --target "$GITHUB_SHA" --title 'X GIF 提取器 V3.2' --notes-file docs/V3.2.md --latest
+      - name: Verify public downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/verify-v32"
+          gh release download v3.2 --dir "$RUNNER_TEMP/verify-v32" --pattern 'X_GIF_Extractor_v3.2*'
+          cd "$RUNNER_TEMP/verify-v32"
+          sha256sum -c X_GIF_Extractor_v3.2.sha256
+          sha256sum -c X_GIF_Extractor_v3.2_source.sha256
+          echo 'abcca6ebbb225b60b3f8cb82bcfae5791b1c2e701e5f3424df415f0ecdc297b4  X_GIF_Extractor_v3.2.apk' | sha256sum -c -
+          echo 'eef8937125cfbcfe5e9a031f2d79128dd0669058d7b233a3fd8d070d4d1c599b  X_GIF_Extractor_v3.2_source.zip' | sha256sum -c -
+          gh release view v3.2 --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,isPrerelease --jq 'if .tagName=="v3.2" and (.isDraft|not) and (.isPrerelease|not) then . else error("Unexpected release state") end'

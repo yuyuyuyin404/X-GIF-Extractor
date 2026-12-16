@@ -1,7 +1,7 @@
 {
-  "version": "3.1",
-  "versionCode": 31,
-  "notes": "帧保真修复、批量下载状态同步、断网恢复与原生同步持久化；专项回归通过。失败恢复为重新下载。",
-  "download": "https://github.com/yuyuyuyin404/X-GIF-Extractor/releases/download/v3.1/X_GIF_Extractor_v3.1.apk",
-  "sha256": "173625027ade3ad9d78472144e1d56aa51d8434a97304b96bf8360f8b620fc09"
+  "version": "3.2",
+  "versionCode": 32,
+  "notes": "四页导航、一键批量保存、就绪优先流水线及快捷GIF编码提速；保留帧保真和任务恢复。专项验收通过，实际耗时因设备和素材而异。",
+  "download": "https://github.com/yuyuyuyin404/X-GIF-Extractor/releases/download/v3.2/X_GIF_Extractor_v3.2.apk",
+  "sha256": "abcca6ebbb225b60b3f8cb82bcfae5791b1c2e701e5f3424df415f0ecdc297b4"
 }

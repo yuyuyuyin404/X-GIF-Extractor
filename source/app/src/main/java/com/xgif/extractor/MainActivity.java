@@ -61,12 +61,24 @@ public class MainActivity extends Activity {
     private void event(String id,String event,Object value,long total){String arg=value instanceof Number?value.toString():JSONObject.quote(String.valueOf(value));js("window.nativeEvent("+JSONObject.quote(id)+","+JSONObject.quote(event)+","+arg+","+total+")");}
     private void network(String id,String raw,boolean blob,int ms,Job job){File file=null;HttpURLConnection c=null;boolean done=false;try{
         URL url=new URL(raw);long deadline=SystemClock.elapsedRealtime()+ms;int status=0;
-        for(int redirect=0;redirect<6;redirect++){if(job.cancelled)throw new IOException("已取消");if(!allowed(url))throw new IOException("不支持的媒体域名");c=(HttpURLConnection)url.openConnection();job.connection=c;c.setInstanceFollowRedirects(false);int remain=(int)Math.max(1,deadline-SystemClock.elapsedRealtime());c.setConnectTimeout(remain);c.setReadTimeout(remain);c.setRequestProperty("User-Agent","XGifExtractor/3.1 Android");c.setRequestProperty("Accept",blob?"video/*,image/gif,application/octet-stream,*/*":"application/json");status=c.getResponseCode();if(status>=300&&status<400){String next=c.getHeaderField("Location");c.disconnect();c=null;if(next==null)throw new IOException("重定向无目标");url=new URL(url,next);continue;}break;}
+        for(int redirect=0;redirect<6;redirect++){if(job.cancelled)throw new IOException("已取消");if(!allowed(url))throw new IOException("不支持的媒体域名");c=(HttpURLConnection)url.openConnection();job.connection=c;c.setInstanceFollowRedirects(false);int remain=(int)Math.max(1,deadline-SystemClock.elapsedRealtime());c.setConnectTimeout(remain);c.setReadTimeout(remain);c.setRequestProperty("User-Agent","XGifExtractor/3.2 Android");c.setRequestProperty("Accept",blob?"video/*,image/gif,application/octet-stream,*/*":"application/json");status=c.getResponseCode();if(status>=300&&status<400){String next=c.getHeaderField("Location");c.disconnect();c=null;if(next==null)throw new IOException("重定向无目标");url=new URL(url,next);continue;}break;}
         event(id,"http",status,0);if(c==null||status<200||status>=300)throw new IOException("HTTP "+status);long total=c.getContentLengthLong(), limit=blob?MAX_MEDIA:4L*1024*1024;if(total>limit)throw new IOException("文件过大");String type=c.getContentType();String mime=type==null?"":type.split(";")[0].trim().toLowerCase(Locale.ROOT);if(blob&&!mime.startsWith("video/")&&!mime.equals("image/gif")&&!mime.equals("application/octet-stream")&&!mime.isEmpty())throw new IOException("返回的不是视频/GIF："+mime);
         ByteArrayOutputStream memory=blob?null:new ByteArrayOutputStream();if(blob)file=new File(getCacheDir(),"media-"+id);long n=0,last=0;try(InputStream in=c.getInputStream();OutputStream out=blob?new FileOutputStream(file):memory){byte[] buf=new byte[65536];int k;while(true){if(job.cancelled)throw new IOException("已取消");long remain=deadline-SystemClock.elapsedRealtime();if(remain<=0)throw new SocketTimeoutException("请求超时");c.setReadTimeout((int)remain);k=in.read(buf);if(k<0)break;n+=k;if(n>limit)throw new IOException("文件超过大小限制");out.write(buf,0,k);long now=SystemClock.elapsedRealtime();if(now-last>200){event(id,"progress",n,total);last=now;}}}
         if(job.cancelled)throw new IOException("已取消");event(id,"progress",n,total);if(blob){if(n==0)throw new IOException("空媒体文件");media.put(id,file);mediaTypes.put(id,mime.equals("image/gif")?"image/gif":mime.startsWith("video/")?mime:"video/mp4");event(id,"blob",id,0);}else event(id,"text",memory.toString("UTF-8"),0);done=true;
     }catch(Exception e){event(id,"error",job.cancelled?"已取消":e instanceof SocketTimeoutException?"请求超时":e.getClass().getSimpleName()+"："+e.getMessage(),0);}finally{if(c!=null)c.disconnect();if(!done&&file!=null)file.delete();jobs.remove(id);}}
     public class Bridge {
+
+        @JavascriptInterface public String lookupQuick32(String key,boolean gif){return MainActivity.this.lookupQuick32(key,gif);}
+        @JavascriptInterface public void openQuickMedia32(String token,String taskId){pool.execute(()->MainActivity.this.openQuickMedia32(token,taskId));}
+        @JavascriptInterface public void saveQuickOutput32(String token,String key,String id){pool.execute(()->MainActivity.this.saveQuickOutput32(token,key,id));}
+        @JavascriptInterface public void saveQuickRaw32(String token,String key,String taskId){pool.execute(()->MainActivity.this.saveQuickRaw32(token,key,taskId));}
+        @JavascriptInterface public String thumbnail32(String raw){return MainActivity.this.thumbnail32(raw);}
+        @JavascriptInterface public int androidVersion32(){return Build.VERSION.SDK_INT;}
+        @JavascriptInterface public void pasteBatch32(){runOnUiThread(()->{ClipboardManager c=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);ClipData d=c.getPrimaryClip();if(d==null||d.getItemCount()==0){toast("剪贴板为空");return;}StringBuilder b=new StringBuilder();for(int i=0;i<d.getItemCount();i++){if(b.length()>65536)break;CharSequence t=d.getItemAt(i).coerceToText(MainActivity.this);if(t!=null)b.append(t).append('\n');}js("window.receiveClipboard32("+JSONObject.quote(b.substring(0,Math.min(65536,b.length())))+")");});}
+
+        @JavascriptInterface public String readQuickManifest32(String id){return MainActivity.this.readQuickManifest32(id);}
+        @JavascriptInterface public boolean saveQuickManifest32(String id,String raw){return MainActivity.this.saveQuickManifest32(id,raw);}
+
 
         @JavascriptInterface public String deviceCheck(){try{JSONObject d=new JSONObject();android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.NetworkCapabilities nc=cm.getNetworkCapabilities(cm.getActiveNetwork());d.put("network",nc!=null&&nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED));d.put("android",Build.VERSION.SDK_INT);d.put("freeMB",getCacheDir().getUsableSpace()/1048576);d.put("heapMB",Runtime.getRuntime().maxMemory()/1048576);d.put("webview",WebView.getCurrentWebViewPackage()==null?"unknown":WebView.getCurrentWebViewPackage().versionName);return d.toString();}catch(Exception e){return "{}";}}
         @JavascriptInterface public String enqueueBackground(String raw,String name,boolean apk){try{return new JSONObject(enqueueOrRetry31(raw,name,apk,"")).getString("id");}catch(Exception e){return "error:"+e.getMessage();}}
@@ -83,7 +95,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void releaseMedia(String id){File f=media.remove(id);mediaTypes.remove(id);if(f!=null)f.delete();}
         @JavascriptInterface public void paste(){runOnUiThread(()->{ClipboardManager c=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);ClipData d=c.getPrimaryClip();if(d!=null&&d.getItemCount()>0)js("document.getElementById('url').value="+JSONObject.quote(d.getItemAt(0).coerceToText(MainActivity.this).toString()));else toast("剪贴板为空");});}
         @JavascriptInterface public void copy(String t){runOnUiThread(()->{((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("解析日志",t));toast("日志已复制");});}
-        @JavascriptInterface public void viewSaved(String raw){runOnUiThread(()->{try{Uri u=Uri.parse(raw);if(!"content".equals(u.getScheme()))return;Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(u,"image/gif").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);}catch(Exception e){toast("无法打开文件，请在相册中查看");}});}
+        @JavascriptInterface public void viewSaved(String raw){runOnUiThread(()->{try{Uri u=Uri.parse(raw);if(!"content".equals(u.getScheme()))return;Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(u,getContentResolver().getType(u)==null?"image/gif":getContentResolver().getType(u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);}catch(Exception e){toast("无法打开文件，请在相册中查看");}});}
         @JavascriptInterface public void external(String u){runOnUiThread(()->openExternal(u));}
         @JavascriptInterface public String beginOutput(String name){try{String id=UUID.randomUUID().toString();File f=new File(outputDir,id+".gif");if(!f.createNewFile())return "";outputs.put(id,f);names.put(id,cleanName(name));return id;}catch(Exception e){return "";}}
         @JavascriptInterface public boolean appendOutput(String id,String b64){File f=outputs.get(id);if(f==null||b64.length()>400000)return false;try{byte[] data=android.util.Base64.decode(b64,android.util.Base64.DEFAULT);if(f.length()+data.length>MAX_GIF)return false;try(OutputStream out=new FileOutputStream(f,true)){out.write(data);}return true;}catch(Exception e){return false;}}
@@ -186,6 +198,9 @@ public class MainActivity extends Activity {
         ArrayList<String> stale=new ArrayList<>();
         JSONObject keep=null;
         for(Map.Entry<String,?> e:taskPrefs().getAll().entrySet()){
+            JSONObject meta=new JSONObject(String.valueOf(e.getValue()));meta.put("id",e.getKey());
+            // Only query potentially matching records; unknown legacy URLs still get reconciled.
+            if(!meta.optString("url").isEmpty()&&!matchesTask31(meta,raw,name,apk,retryId))continue;
             JSONObject m=taskSnapshot31(e.getKey(),e.getValue());
             if(!matchesTask31(m,raw,name,apk,retryId))continue;
             int status=m.optInt("status",-1);
@@ -236,6 +251,156 @@ public class MainActivity extends Activity {
             if(ns==null||cs==null||!new HashSet<>(Arrays.asList(ns)).equals(new HashSet<>(Arrays.asList(cs))))throw new IOException("签名不一致，拒绝安装");
             runOnUiThread(()->{try{if(Build.VERSION.SDK_INT>=26&&!pm.canRequestPackageInstalls()){startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));toast("允许安装来源后重新选择 APK");return;}Uri u=Uri.parse("content://com.xgif.extractor.files/update.apk");Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(u,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);}catch(Exception e){toast("无法启动安装程序");}});
         }catch(Exception e){apk.delete();toast("更新校验失败："+e.getMessage());}
+    }
+
+
+    // V3.2: deterministic, owner-scoped MediaStore destination. A pending row
+    // survives process death and is overwritten in place, never duplicated/deleted.
+    private String quickHash32(String key)throws Exception{
+        if(key==null||key.length()>8192||key.isEmpty())throw new IOException("无效保存标识");
+        byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        StringBuilder b=new StringBuilder();for(byte x:digest)b.append(String.format(Locale.ROOT,"%02x",x&255));return b.toString();
+    }
+    private Uri quickCollection32(boolean gif){return gif?MediaStore.Images.Media.EXTERNAL_CONTENT_URI:MediaStore.Video.Media.EXTERNAL_CONTENT_URI;}
+    private String quickPath32(boolean gif){return gif?"Pictures/X GIF/":"Movies/X GIF/";}
+    private String quickName32(String key,boolean gif)throws Exception{return "xgif-"+quickHash32(key)+(gif?".gif":".mp4");}
+    private JSONObject quickRecord32(String key,boolean gif)throws Exception{
+        if(Build.VERSION.SDK_INT<29)throw new IOException("自动保存需要 Android 10 或更高版本；请使用编辑页手动保存");
+        String name=quickName32(key,gif);
+        Uri collection=quickCollection32(gif);
+        String[] cols={"_id","_display_name","_size","is_pending","owner_package_name"};
+        String selection="_display_name=? AND relative_path=?";
+        String[] args={name,quickPath32(gif)};
+        android.database.Cursor cursor;
+        if(Build.VERSION.SDK_INT>=30){
+            Bundle query=new Bundle();
+            query.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,selection);
+            query.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,args);
+            query.putInt(MediaStore.QUERY_ARG_MATCH_PENDING,MediaStore.MATCH_INCLUDE);
+            cursor=getContentResolver().query(collection,cols,query,null);
+        }else cursor=getContentResolver().query(MediaStore.setIncludePending(collection),cols,selection,args,null);
+        try(android.database.Cursor c=cursor){
+            if(c==null)throw new IOException("无法读取相册保存状态");
+            JSONObject result=new JSONObject().put("state","missing");
+            while(c.moveToNext()){
+                if(!getPackageName().equals(c.getString(4)))continue;
+                if(!"missing".equals(result.getString("state")))throw new IOException("发现重复保存记录，请在相册中核对");
+                long size=c.getLong(2);int pending=c.getInt(3);
+                result.put("state",pending!=0?"pending":size>0?"saved":"invalid");
+                result.put("uri",ContentUris.withAppendedId(collection,c.getLong(0)).toString());
+                result.put("name",c.getString(1));result.put("bytes",size);
+            }
+            return result;
+        }
+    }
+    private final Object quickSaveLock32=new Object();
+    private String lookupQuick32(String key,boolean gif){synchronized(quickSaveLock32){
+        try{return quickRecord32(key,gif).toString();}catch(Exception e){return batchError31(e);}
+    }}
+    private JSONObject saveQuickFile32(String key,boolean gif,InputStream input,long expected)throws Exception{synchronized(quickSaveLock32){
+        if(expected<=0||expected>MAX_GIF)throw new IOException("媒体长度无效");
+        JSONObject prior=quickRecord32(key,gif);
+        String state=prior.getString("state");
+        if("saved".equals(state))return prior.put("skipped",true);
+        if("invalid".equals(state))throw new IOException("相册已有异常文件，请手动核对，不自动覆盖");
+        Uri uri;
+        if("pending".equals(state))uri=Uri.parse(prior.getString("uri"));
+        else{
+            ContentValues values=new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME,quickName32(key,gif));
+            values.put(MediaStore.MediaColumns.MIME_TYPE,gif?"image/gif":"video/mp4");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,quickPath32(gif));
+            values.put(MediaStore.MediaColumns.IS_PENDING,1);
+            uri=getContentResolver().insert(quickCollection32(gif),values);
+            if(uri==null)throw new IOException("无法创建相册文件");
+        }
+        try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"rwt")){
+            if(fd==null)throw new IOException("无法打开相册文件");
+            try(FileOutputStream out=new FileOutputStream(fd.getFileDescriptor())){
+                long n=copyLimited(input,out,MAX_GIF);out.flush();out.getFD().sync();
+                if(n!=expected)throw new IOException("相册写入长度不一致");
+            }
+        }
+        ContentValues finish=new ContentValues();finish.put(MediaStore.MediaColumns.IS_PENDING,0);
+        if(getContentResolver().update(uri,finish,null,null)!=1)throw new IOException("相册提交失败，可重试");
+        JSONObject verified=quickRecord32(key,gif);
+        if(!"saved".equals(verified.optString("state"))||verified.optLong("bytes")!=expected)throw new IOException("相册保存回读校验失败");
+        return verified.put("skipped",false);
+    }}
+    private JSONObject quickTask32(String key)throws Exception{
+        JSONObject task=new JSONObject(taskPrefs().getString(key,"{}"));
+        if(task.optBoolean("apk")||task.optString("file").isEmpty())throw new IOException("无效媒体任务");
+        JSONObject snapshot=taskSnapshot31(key,task.toString());
+        if(snapshot.optInt("status")!=8)throw new IOException("下载尚未完成");
+        return snapshot;
+    }
+    private void quickReply32(String token,JSONObject result){js("window.quickReply32("+JSONObject.quote(token)+","+JSONObject.quote(result.toString())+")");}
+    private void quickFail32(String token,Exception e){
+        try{quickReply32(token,new JSONObject().put("state","error").put("error",String.valueOf(e.getMessage())));}catch(Exception ignored){}
+    }
+    private void openQuickMedia32(String token,String taskId){
+        File f=null;
+        try{
+            JSONObject task=quickTask32(taskId);
+            Uri uri=downloadManager().getUriForDownloadedFile(Long.parseLong(taskId));
+            if(uri==null)throw new IOException("原媒体已丢失");
+            String mid=UUID.randomUUID().toString();f=new File(getCacheDir(),"media-"+mid);
+            try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(f)){copyLimited(in,out,MAX_MEDIA);}
+            boolean gif=task.optString("file").endsWith(".gif");
+            try(InputStream in=new FileInputStream(f)){byte[] hdr=new byte[6];int n=in.read(hdr);if(n==6&&new String(hdr,java.nio.charset.StandardCharsets.US_ASCII).startsWith("GIF8"))gif=true;}
+            String mime=gif?"image/gif":"video/mp4";media.put(mid,f);mediaTypes.put(mid,mime);
+            quickReply32(token,new JSONObject().put("state","ok").put("mediaId",mid).put("mime",mime));
+        }catch(Exception e){if(f!=null)f.delete();quickFail32(token,e);}
+    }
+    private void saveQuickOutput32(String token,String key,String id){
+        try{
+            File f=outputs.get(id);if(f==null||!f.isFile())throw new IOException("转换结果不存在");
+            try(InputStream in=new FileInputStream(f)){quickReply32(token,saveQuickFile32(key,true,in,f.length()));}
+        }catch(Exception e){quickFail32(token,e);}
+    }
+    private void saveQuickRaw32(String token,String key,String taskId){
+        try{
+            JSONObject t=quickTask32(taskId);Uri u=downloadManager().getUriForDownloadedFile(Long.parseLong(taskId));
+            if(u==null)throw new IOException("原媒体已丢失");
+            boolean gif=t.optString("file").endsWith(".gif");
+            try(InputStream in=getContentResolver().openInputStream(u)){
+                if(in==null)throw new IOException("原媒体不可读");
+                java.io.BufferedInputStream buffered=new java.io.BufferedInputStream(in);buffered.mark(8);
+                byte[] hdr=new byte[6];int n=buffered.read(hdr);buffered.reset();
+                if(n==6&&new String(hdr,java.nio.charset.StandardCharsets.US_ASCII).startsWith("GIF8"))gif=true;
+                quickReply32(token,saveQuickFile32(key,gif,buffered,t.optLong("bytes")));
+            }
+        }catch(Exception e){quickFail32(token,e);}
+    }
+    private String thumbnail32(String raw){
+        if(Build.VERSION.SDK_INT<29)return "";
+        try{
+            Uri u=Uri.parse(raw);if(!"content".equals(u.getScheme())||!"media".equals(u.getAuthority()))return "";
+            android.graphics.Bitmap b=getContentResolver().loadThumbnail(u,new android.util.Size(96,96),null);
+            if(b==null)return "";
+            ByteArrayOutputStream out=new ByteArrayOutputStream();b.compress(android.graphics.Bitmap.CompressFormat.JPEG,70,out);b.recycle();
+            return "data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP);
+        }catch(Exception e){return "";}
+    }
+
+    // Bounded, optional manifest index. The batch itself remains in AtomicFile.
+    private synchronized String readQuickManifest32(String id){
+        if(id==null||!id.matches("[0-9]{1,30}"))return "";
+        return getSharedPreferences("quick-manifest-v32",MODE_PRIVATE).getString(id,"");
+    }
+    private synchronized boolean saveQuickManifest32(String id,String raw){
+        try{
+            if(id==null||!id.matches("[0-9]{1,30}")||raw==null||raw.length()>65536)return false;
+            org.json.JSONArray a=new org.json.JSONArray(raw);
+            if(a.length()==0||a.length()>100)return false;
+            SharedPreferences p=getSharedPreferences("quick-manifest-v32",MODE_PRIVATE);
+            SharedPreferences.Editor edit=p.edit().putString(id,raw);
+            Map<String,?> all=p.getAll();
+            // Cap stored manifests; eviction affects only future parsing, never saved files.
+            int count=all.size()+(all.containsKey(id)?0:1);
+            if(count>80)for(String k:new TreeSet<>(all.keySet())){if(!k.equals(id)){edit.remove(k);if(--count<=80)break;}}
+            return edit.commit();
+        }catch(Exception e){return false;}
     }
 
     private String cleanName(String n){String s=n==null?"animation":n.replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]","_");if(s.length()>100)s=s.substring(0,100);if(!s.toLowerCase(Locale.ROOT).endsWith(".gif"))s+=".gif";return s;}

@@ -40,7 +40,7 @@ const run=s=>vm.runInContext(s,c);
  run("resolveBatch30=async()=>[{url:'https://video.twimg.com/b.mp4'},{url:'https://video.twimg.com/b.mp4'}]");
  await run("runBatch30(readBatch30())");assert.equal(run("readBatch30()[0].lastRun.added"),1);assert.equal(run("readBatch30()[0].media.length"),1);
  // Version comparison remains false for public 30/31, true for 32.
- for(const [code,expected] of [[30,false],[31,false],[32,true]]){
+ for(const [code,expected] of [[30,false],[31,false],[32,false],[33,true]]){
   c.ver=code;run("nativeRequest=async()=>JSON.stringify({versionCode:ver,download:'https://github.com/yuyuyuyin404/X-GIF-Extractor/releases/download/v3.2/test.apk'});$('updateURL').value='';");
   await run("$('checkUpdate').onclick()");assert.equal(!els.get('updateDownload').hidden,expected);
   assert.equal(els.get('updateState').textContent.includes('发现新版本'),expected);
